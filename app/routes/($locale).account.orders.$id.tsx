@@ -45,7 +45,7 @@ export async function loader({request, context, params}: Route.LoaderArgs) {
 
 export const meta: Route.MetaFunction = ({matches}) => {
   return (
-    getSeoMeta(...matches.map((match) => (match?.loaderData as any).seo)) || []
+    getSeoMeta(...matches.map((match) => (match?.loaderData as any)?.seo)) || []
   );
 };
 
