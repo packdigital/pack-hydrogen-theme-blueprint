@@ -24,11 +24,6 @@ import {ProductRecommendationsSlider} from './ProductRecommendationsSlider';
 import {ProductReviews, PRODUCT_REVIEWS_KEY} from './ProductReviews';
 import {ProductsSlider} from './ProductsSlider';
 import {RichText} from './RichText';
-import {ShoppableProductsGrid} from './ShoppableProductsGrid';
-import {
-  ShoppableSocialVideo,
-  SHOPPABLE_SOCIAL_VIDEO_SECTION_KEY,
-} from './ShoppableSocialVideo';
 import {SocialMediaGrid} from './SocialMediaGrid';
 import {TabbedTilesSlider} from './TabbedTilesSlider';
 import {TestimonialSlider} from './TestimonialSlider';
@@ -73,12 +68,6 @@ export function registerSections() {
   registerSection(ProductsSlider as Section, {name: 'products-slider'});
   registerSection(ProductRecommendationsSlider as Section, {
     name: 'product-recommendations-slider',
-  });
-  registerSection(ShoppableSocialVideo as Section, {
-    name: SHOPPABLE_SOCIAL_VIDEO_SECTION_KEY,
-  });
-  registerSection(ShoppableProductsGrid as Section, {
-    name: 'shoppable-products-grid',
   });
   registerSection(BuildYourOwnBundle as Section, {
     name: 'build-your-own-bundle',

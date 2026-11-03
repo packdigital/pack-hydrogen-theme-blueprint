@@ -8,8 +8,6 @@ import {ProductOptionValues} from './ProductOptionValues';
 import type {OnSelect, ProductOptionsProps} from './ProductOptions.types';
 
 export function ProductOptions({
-  isModalProduct,
-  isShoppableProductCard,
   product,
   selectedOptionsMap,
   setSelectedOption,
@@ -31,7 +29,6 @@ export function ProductOptions({
 
   const handleSelect: OnSelect = useCallback(
     ({selectedVariant, optionName, optionValue, fromGrouping = false}) => {
-      if (isShoppableProductCard) return;
       publish(AnalyticsEvent.PRODUCT_VARIANT_SELECTED, {
         selectedVariant,
         optionName,
@@ -41,7 +38,7 @@ export function ProductOptions({
         shop,
       });
     },
-    [isShoppableProductCard, publish, product.handle],
+    [publish, product.handle],
   );
 
   return (
@@ -53,7 +50,6 @@ export function ProductOptions({
             className="border-b border-b-border py-4 first:border-t first:border-t-border"
           >
             <ProductOptionValues
-              isModalProduct={isModalProduct}
               onSelect={handleSelect}
               option={option}
               product={product}

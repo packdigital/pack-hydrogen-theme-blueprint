@@ -11,14 +11,13 @@ import {Schema} from './ProductReviews.schema';
 
 export function ProductReviews({cms}: {cms: {container: ContainerSettings}}) {
   const {product} = useLoaderData<{product: Product}>();
-  const {ENV, modalProduct} = useRootLoaderData();
+  const {ENV} = useRootLoaderData();
   const {ref: inViewRef, inView} = useInView({
     rootMargin: '600px',
     triggerOnce: true,
   });
 
-  const productId =
-    modalProduct?.id?.split('/').pop() || product?.id?.split('/').pop();
+  const productId = product?.id?.split('/').pop();
 
   /* Example script loading, if applicable */
   // useLoadScript(

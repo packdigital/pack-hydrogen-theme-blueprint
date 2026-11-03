@@ -12,8 +12,6 @@ import type {
 } from '~/lib/types';
 
 export interface ProductOptionsProps {
-  isModalProduct?: boolean;
-  isShoppableProductCard?: boolean;
   product: Product;
   selectedOptionsMap?: Record<string, string> | null;
   setSelectedOption: (option: string, value: string) => void;
@@ -33,7 +31,6 @@ export type OnSelect = ({
 }) => void;
 
 export interface ProductOptionValuesProps {
-  isModalProduct?: boolean;
   onSelect?: OnSelect;
   option: OptionWithGroups;
   product: ProductWithGrouping;

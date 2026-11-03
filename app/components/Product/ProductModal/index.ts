@@ -1,1 +1,0 @@
-export {ProductModal} from './ProductModal';

@@ -5,7 +5,6 @@ export {useProductByHandle} from './useProductByHandle';
 export {useProductById} from './useProductById';
 export {useProductGroupingByHandle} from './useProductGroupingByHandle';
 export {useProductMetafields} from './useProductMetafields';
-export {useProductModal} from './useProductModal';
 export {useProductRecommendations} from './useProductRecommendations';
 export {useProductWithGrouping} from './useProductWithGrouping';
 export {useProductsByIds} from './useProductsByIds';

@@ -9,7 +9,6 @@ import type {ProductOptionValuesProps} from './ProductOptions.types';
 
 export const ProductOptionValues = memo(
   ({
-    isModalProduct,
     onSelect,
     option: initialOption,
     product,
@@ -75,7 +74,6 @@ export const ProductOptionValues = memo(
                         <li key={optionValue.name}>
                           <ProductOptionValue
                             index={optionValueIndex}
-                            isModalProduct={isModalProduct}
                             name={name}
                             onSelect={onSelect}
                             optimisticSelectedIndex={optimisticSelectedIndex}
@@ -119,7 +117,6 @@ export const ProductOptionValues = memo(
                   <li key={optionValue.name}>
                     <ProductOptionValue
                       index={index}
-                      isModalProduct={isModalProduct}
                       name={name}
                       optimisticSelectedIndex={optimisticSelectedIndex}
                       product={product}
