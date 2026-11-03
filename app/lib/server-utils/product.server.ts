@@ -149,34 +149,19 @@ export const queryProducts = async ({
   }
 };
 
-export const getGrouping = async ({
+/*
+ * Queries the products of a grouping, e.g. to build the PDP's color swatches
+ */
+export const getGroupingProducts = async ({
   context,
-  handle,
-  productGroupings,
+  grouping,
 }: {
   context: AppLoadContext;
-  handle?: string;
-  productGroupings: Group[];
-}): Promise<{grouping?: Group; groupingProducts?: Product[]}> => {
+  grouping: Group;
+}): Promise<Product[] | undefined> => {
   try {
     const {admin, pack} = context;
     const isPreviewModeEnabled = pack.isPreviewModeEnabled();
-
-    let groupingProducts = undefined;
-
-    const grouping: Group | undefined = [...(productGroupings || [])].find(
-      (grouping: Group) => {
-        const groupingProducts = [
-          ...grouping.products,
-          ...grouping.subgroups.flatMap(({products}) => products),
-        ];
-        return groupingProducts.some(
-          (groupProduct) => groupProduct.handle === handle,
-        );
-      },
-    );
-
-    if (!grouping) return {grouping, groupingProducts};
 
     const productsToQuery = [
       ...grouping.products,
@@ -194,7 +179,7 @@ export const getGrouping = async ({
       count: productsToQuery.length,
     });
 
-    groupingProducts = queriedGroupingProducts;
+    let groupingProducts = queriedGroupingProducts;
 
     if (admin && isPreviewModeEnabled) {
       if (queriedGroupingProducts?.length !== productsToQuery.length) {
@@ -217,39 +202,28 @@ export const getGrouping = async ({
             return normalizeAdminProduct(adminProduct);
           }),
         );
-        groupingProducts = groupingProductsWithDrafts.filter(Boolean);
+        groupingProducts = groupingProductsWithDrafts.filter(
+          Boolean,
+        ) as Product[];
       }
     }
 
-    return {grouping, groupingProducts};
+    return groupingProducts;
   } catch (error) {
     console.error('Error fetching product grouping:', error);
-    return {grouping: undefined, groupingProducts: undefined};
+    return undefined;
   }
 };
 
-export const getProductWithInitialGrouping = async ({
-  context,
+export const getProductWithInitialGrouping = ({
   product,
-  productGroupings,
+  grouping,
+  groupingProducts,
 }: {
-  context: AppLoadContext;
   product: Product;
-  productGroupings: Group[] | null;
-}): Promise<ProductWithInitialGrouping> => {
-  let grouping = undefined;
-  let groupingProducts = undefined;
-
-  if (productGroupings) {
-    const groupingData = await getGrouping({
-      context,
-      handle: product.handle,
-      productGroupings,
-    });
-    grouping = groupingData.grouping;
-    groupingProducts = groupingData.groupingProducts;
-  }
-
+  grouping?: Group | null;
+  groupingProducts?: Product[];
+}): ProductWithInitialGrouping => {
   return {
     ...product,
     ...(grouping

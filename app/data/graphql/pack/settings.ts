@@ -18,31 +18,23 @@ export const SITE_SETTINGS_QUERY = `
   }
 ` as const;
 
-export const PRODUCT_GROUPINGS_QUERY = `
-  query ProductGroupings($after: String) {
-    groups(first: 25, after: $after) {
-      pageInfo {
-        hasNextPage
-        endCursor
+export const PRODUCT_GROUPINGS_BY_HANDLES_QUERY = `
+  query ProductGroupingsByHandles($handles: [String!]!) {
+    groupsByProductHandles(handles: $handles) {
+      id
+      title
+      description
+      products {
+        handle
+        id
       }
-      edges {
-        node {
+      subgroups {
+        id
+        title
+        description
+        products {
+          handle
           id
-          title
-          description
-          products {
-            handle
-            id
-          }
-          subgroups {
-            id
-            title
-            description
-            products {
-              handle
-              id
-            }
-          }
         }
       }
     }
