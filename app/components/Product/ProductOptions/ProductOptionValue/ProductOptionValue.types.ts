@@ -12,7 +12,6 @@ import type {OnSelect} from '../ProductOptions.types';
 
 export interface ProductOptionValueProps {
   index: number;
-  isModalProduct?: boolean;
   name: string;
   onSelect?: OnSelect;
   optimisticSelectedIndex: number;
@@ -33,7 +32,6 @@ export interface ProductOptionValueLinkProps {
   isAvailable: boolean;
   isColor: boolean;
   isDisabled: boolean;
-  isModalProduct?: boolean;
   isSelected: boolean;
   onSelect?: OnSelect;
   optimisticSelectedIndex: number;

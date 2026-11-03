@@ -10,7 +10,6 @@ import {
   useParsedProductMetafields,
   useProductByHandle,
   useProductGroupingByHandle,
-  useProductModal,
 } from '~/hooks';
 import type {SelectedProduct, SelectedVariant} from '~/lib/types';
 
@@ -28,7 +27,6 @@ export const ProductItem = memo(
     enabledStarRating,
     handle: passedHandle,
     index,
-    isShoppableProductItem = false,
     onClick,
     priority,
     product: passedProduct,
@@ -72,15 +70,9 @@ export const ProductItem = memo(
       enabledColorSelector && (priority || inView) ? handle : null,
     );
 
-    const {openProductUrl} = useProductModal({
-      isShoppableProductItem,
-      product: selectedProduct,
-      selectedVariant,
-    });
-
-    let productUrl = openProductUrl || '';
+    let productUrl = '';
     const productHandle = selectedVariant?.product?.handle;
-    if (!openProductUrl && productHandle) {
+    if (productHandle) {
       const searchParams = new URLSearchParams();
       selectedVariant.selectedOptions.forEach(({name, value}) => {
         if (name === COLOR_OPTION_NAME) searchParams.set(name, value);

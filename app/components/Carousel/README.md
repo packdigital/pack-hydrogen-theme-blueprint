@@ -115,7 +115,6 @@ See `app/sections/Hero/HeroSlider.tsx`.
   slides={...}
 />
 ```
-See `app/sections/ShoppableSocialVideo/ShoppableSocialVideo.tsx`.
 
 ### Synced thumbnails / external control
 Grab the Embla API with `onApi`, track position with `onSelect`, and drive it with `api.scrollTo(index)`.

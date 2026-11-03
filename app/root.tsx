@@ -29,7 +29,6 @@ import {
 import {getProductGroupings} from '~/lib/server-utils/pack.server';
 import {redirectLinkToBuyerLocale} from '~/lib/server-utils/locale.server';
 import {seoPayload} from '~/lib/server-utils/seo.server';
-import {getModalProduct} from '~/lib/server-utils/product.server';
 import {registerSections} from '~/sections';
 import {registerStorefrontSettings} from '~/settings';
 import {CUSTOMER_DETAILS_QUERY} from '~/data/graphql/customer-account/customer';
@@ -112,12 +111,6 @@ export async function loader({context, request}: Route.LoaderArgs) {
 
   const cookieDomain = getCookieDomain(request.url);
 
-  /* Get product if modalProduct url param is present */
-  const {modalProduct, modalSelectedVariant} = await getModalProduct({
-    context,
-    request,
-  });
-
   const analytics = {
     shopifySalesChannel: ShopifySalesChannel.hydrogen,
     shopId: shop.id,
@@ -158,8 +151,6 @@ export async function loader({context, request}: Route.LoaderArgs) {
     groupingsPromise,
     hasPlaybookParams,
     isPreviewModeEnabled,
-    modalProduct,
-    modalSelectedVariant,
     oxygen,
     selectedLocale: storefront.i18n,
     seo,
