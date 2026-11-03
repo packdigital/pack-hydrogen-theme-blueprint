@@ -10,9 +10,14 @@ import {RenderSections} from '@pack/react';
 import type {ShopifyAnalyticsProduct} from '@shopify/hydrogen';
 
 import {normalizeAdminProduct} from '~/lib/utils';
-import {getPage, getProductGroupings} from '~/lib/server-utils/pack.server';
+import {reportError} from '~/lib/utils/error.utils';
+import {
+  getPage,
+  getProductGroupingsByHandles,
+} from '~/lib/server-utils/pack.server';
 import {getShop, getSiteSettings} from '~/lib/server-utils/settings.server';
 import {
+  getGroupingProducts,
   getProductWithInitialGrouping,
   getSelectedProductOptions,
 } from '~/lib/server-utils/product.server';
@@ -64,7 +69,17 @@ export async function loader({params, context, request}: Route.LoaderArgs) {
     pageKey: 'productPage',
     query: PRODUCT_PAGE_QUERY,
   }).catch(() => ({productPage: undefined}));
-  const productGroupingsPromise = getProductGroupings(context);
+  // The grouping and its products depend only on the handle. A failed lookup
+  // renders the PDP without the other colors rather than failing it
+  const groupingPromise = getProductGroupingsByHandles(context, [handle])
+    .then((groupings) => groupings[handle])
+    .catch((error) => {
+      reportError(error, {source: 'getProductGroupingsByHandles', handle});
+      return null;
+    });
+  const groupingProductsPromise = groupingPromise.then((grouping) =>
+    grouping ? getGroupingProducts({context, grouping}) : undefined,
+  );
   const shopPromise = getShop(context);
   const siteSettingsPromise = getSiteSettings(context);
 
@@ -74,27 +89,21 @@ export async function loader({params, context, request}: Route.LoaderArgs) {
     request,
   });
 
-  const [
-    {productPage},
-    {product: storefrontProduct},
-    productGroupings,
-    shop,
-    siteSettings,
-  ] = await Promise.all([
-    productPagePromise,
-    storefront.query(PRODUCT_QUERY, {
-      variables: {
-        handle,
-        selectedOptions,
-        country: storefront.i18n.country,
-        language: storefront.i18n.language,
-      },
-      cache: storefront.CacheShort(),
-    }),
-    productGroupingsPromise,
-    shopPromise,
-    siteSettingsPromise,
-  ]);
+  const [{productPage}, {product: storefrontProduct}, shop, siteSettings] =
+    await Promise.all([
+      productPagePromise,
+      storefront.query(PRODUCT_QUERY, {
+        variables: {
+          handle,
+          selectedOptions,
+          country: storefront.i18n.country,
+          language: storefront.i18n.language,
+        },
+        cache: storefront.CacheShort(),
+      }),
+      shopPromise,
+      siteSettingsPromise,
+    ]);
 
   let queriedProduct = storefrontProduct;
   let productStatus = 'ACTIVE';
@@ -118,10 +127,14 @@ export async function loader({params, context, request}: Route.LoaderArgs) {
     throw new Response(null, {status: 404});
   }
 
-  const product = await getProductWithInitialGrouping({
-    context,
+  const [grouping, groupingProducts] = await Promise.all([
+    groupingPromise,
+    groupingProductsPromise,
+  ]);
+  const product = getProductWithInitialGrouping({
     product: queriedProduct,
-    productGroupings,
+    grouping,
+    groupingProducts,
   });
 
   const selectedVariant = product.selectedVariant ?? product.variants?.nodes[0];

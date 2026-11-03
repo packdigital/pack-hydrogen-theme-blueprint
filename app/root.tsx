@@ -26,7 +26,6 @@ import {
   getShop,
   getSiteSettings,
 } from '~/lib/server-utils/settings.server';
-import {getProductGroupings} from '~/lib/server-utils/pack.server';
 import {redirectLinkToBuyerLocale} from '~/lib/server-utils/locale.server';
 import {seoPayload} from '~/lib/server-utils/seo.server';
 import {registerSections} from '~/sections';
@@ -100,8 +99,6 @@ export async function loader({context, request}: Route.LoaderArgs) {
     customerAccount.isLoggedIn(),
   ]);
 
-  const groupingsPromise = getProductGroupings(context);
-
   let customer: Customer | null = null;
 
   if (isLoggedIn) {
@@ -148,7 +145,6 @@ export async function loader({context, request}: Route.LoaderArgs) {
     customer,
     customizerMeta: pack.session.get('customizerMeta'),
     ENV: {...ENV, SITE_TITLE} as Record<string, string>,
-    groupingsPromise,
     hasPlaybookParams,
     isPreviewModeEnabled,
     oxygen,

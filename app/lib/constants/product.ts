@@ -14,3 +14,6 @@ export const PRODUCT_METAFIELDS_IDENTIFIERS = [] as MetafieldIdentifier[];
 /* Ensure updating this ratio as needed. Required format is 'width/height' */
 export const PRODUCT_IMAGE_ASPECT_RATIO: AspectRatio =
   '3/4'; /* Ensure this is equivalent to product-image-aspect-ratio in app.css */
+
+// Product handles per `/api/product-groupings` request
+export const MAX_GROUPING_HANDLES = 50;

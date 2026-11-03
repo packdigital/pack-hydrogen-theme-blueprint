@@ -69,7 +69,7 @@ export interface ProductWithGrouping extends Product {
 }
 
 export type ProductGroupings = Group[];
-export type GroupingIndexesMap = Record<string, number> | null;
+export type GroupingIndexesMap = Record<string, number>;
 
 export interface GroupingsState {
   groupings: ProductGroupings;
@@ -77,8 +77,9 @@ export interface GroupingsState {
 }
 
 export interface GroupingActions {
-  setGroupings: (groupings: ProductGroupings) => void;
-  setGroupingIndexesMap: (groupingIndexesMap: GroupingIndexesMap) => void;
+  /** Loads the groupings of these product handles, batched across callers */
+  requestGroupings: (handles: string[]) => void;
+  setGroupingReady: (index: number, grouping: Group) => void;
 }
 
 export interface GroupingsContext {
