@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import {ErrorBoundary} from 'react-error-boundary';
 
+import {reportError} from '~/lib/utils';
 import type {ContainerSettings} from '~/settings/container';
 
 export function Container({
@@ -22,6 +23,12 @@ export function Container({
 
   return (
     <ErrorBoundary
+      onError={(error, info) =>
+        reportError(error, {
+          source: 'section',
+          componentStack: info.componentStack,
+        })
+      }
       fallbackRender={() => (
         <div className="p-6">
           <pre

@@ -1,7 +1,17 @@
 import {renderToReadableStream} from 'react-dom/server';
 import {ServerRouter} from 'react-router';
 import {isbot} from 'isbot';
-import type {EntryContext} from 'react-router';
+import type {EntryContext, HandleErrorFunction} from 'react-router';
+
+import {reportError} from '~/lib/utils';
+
+/**
+ * Loader and action errors; requests the client aborted are not errors
+ */
+export const handleError: HandleErrorFunction = (error, {request}) => {
+  if (request.signal.aborted) return;
+  reportError(error, {source: 'loader/action', url: request.url});
+};
 
 export default async function handleRequest(
   request: Request,
@@ -14,7 +24,7 @@ export default async function handleRequest(
     {
       signal: request.signal,
       onError(error) {
-        console.error(error);
+        reportError(error, {source: 'render', url: request.url});
         responseStatusCode = 500;
       },
     },

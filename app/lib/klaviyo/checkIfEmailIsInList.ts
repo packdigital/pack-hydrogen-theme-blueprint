@@ -1,3 +1,5 @@
+import {getErrorMessage} from '~/lib/utils';
+
 import type {
   ActionProps,
   CheckIfEmailIsInListReturn,
@@ -45,9 +47,9 @@ export const checkIfEmailIsInList = async ({
       error: null,
     };
   } catch (error) {
-    const errorMessage = `/api/klaviyo: checkIfEmailIsInList:error: ${
-      error instanceof Error ? error.message : 'Unknown error'
-    }`;
+    const errorMessage = `/api/klaviyo: checkIfEmailIsInList:error: ${getErrorMessage(
+      error,
+    )}`;
     console.error(errorMessage);
     return {
       status: 404,

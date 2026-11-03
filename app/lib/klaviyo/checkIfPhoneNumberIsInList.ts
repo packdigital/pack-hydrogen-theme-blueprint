@@ -1,3 +1,5 @@
+import {getErrorMessage} from '~/lib/utils';
+
 import type {
   ActionProps,
   CheckIfPhoneNumberIsInListReturn,
@@ -49,9 +51,9 @@ export const checkIfPhoneNumberIsInList = async ({
       error: null,
     };
   } catch (error) {
-    const errorMessage = `/api/klaviyo: checkIfPhoneNumberIsInList:error: ${
-      error instanceof Error ? error.message : 'Unknown error'
-    }`;
+    const errorMessage = `/api/klaviyo: checkIfPhoneNumberIsInList:error: ${getErrorMessage(
+      error,
+    )}`;
     console.error(errorMessage);
     return {
       status: 404,
