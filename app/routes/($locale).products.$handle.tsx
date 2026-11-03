@@ -56,12 +56,14 @@ export async function loader({params, context, request}: Route.LoaderArgs) {
   // run concurrently with getSelectedProductOptions (which can itself query
   // the Storefront API) rather than waiting behind it. Only PRODUCT_QUERY
   // needs the resolved options.
+  // The product itself comes from Shopify, so a Pack outage only drops the CMS
+  // sections instead of failing the whole page
   const productPagePromise = getPage({
     context,
     handle,
     pageKey: 'productPage',
     query: PRODUCT_PAGE_QUERY,
-  });
+  }).catch(() => ({productPage: undefined}));
   const productGroupingsPromise = getProductGroupings(context);
   const shopPromise = getShop(context);
   const siteSettingsPromise = getSiteSettings(context);

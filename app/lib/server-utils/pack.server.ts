@@ -36,19 +36,23 @@ export const getPage = async <K extends string = 'page'>({
       accumulatedPage: Page | null;
       cursor: string | null;
     }): Promise<Page | undefined> => {
-      const {data, packTestInfo: queriedPackTestInfo} = await pack.query(
-        query,
-        {
-          variables: {
-            handle,
-            cursor,
-            country: storefront.i18n.country,
-            language: storefront.i18n.language,
-          },
-          cache: storefront.CacheLong(),
+      const {
+        data,
+        error,
+        packTestInfo: queriedPackTestInfo,
+      } = await pack.query(query, {
+        variables: {
+          handle,
+          cursor,
+          country: storefront.i18n.country,
+          language: storefront.i18n.language,
         },
-      );
+        cache: storefront.CacheLong(),
+      });
 
+      // Pack reports a missing page as a `resource_missing` error; any other
+      // error is a failed request and must not be mistaken for a 404
+      if (error && error.code !== 'resource_missing') throw error;
       if (!data?.[pageKey]) return undefined;
 
       if (!packTestInfo && queriedPackTestInfo) {
@@ -79,7 +83,8 @@ export const getPage = async <K extends string = 'page'>({
     return {[pageKey]: page, packTestInfo} as GetPageReturn<K>;
   } catch (error) {
     console.error('Error fetching page from Pack:', error);
-    return {[pageKey]: undefined, packTestInfo} as GetPageReturn<K>;
+    // 503 tells crawlers and caches the failure is temporary
+    throw new Response(null, {status: 503});
   }
 };
 

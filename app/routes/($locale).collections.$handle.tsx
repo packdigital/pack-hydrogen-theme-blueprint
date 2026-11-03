@@ -44,12 +44,14 @@ export async function loader({params, context, request}: Route.LoaderArgs) {
   // Kick off fetches that don't depend on site settings or filters so they
   // run concurrently with the settings/filters resolution below instead of
   // waiting behind it.
+  // The collection itself comes from Shopify, so a Pack outage only drops the
+  // CMS sections instead of failing the whole page
   const collectionPagePromise = getPage({
     context,
     handle,
     pageKey: 'collectionPage',
     query: COLLECTION_PAGE_QUERY,
-  });
+  }).catch(() => ({collectionPage: undefined}));
   const shopPromise = getShop(context);
 
   const siteSettings = await getSiteSettings(context);
