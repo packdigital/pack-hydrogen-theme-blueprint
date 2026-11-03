@@ -37,6 +37,7 @@ interface UseAddToCartProps {
 interface UseAddToCartReturn {
   buttonText: string;
   cartIsUpdating: boolean;
+  errorMessage: string;
   failed: boolean;
   handleAddToCart: () => void;
   handleNotifyMe: (component: React.ReactNode) => void;
@@ -64,6 +65,7 @@ export function useAddToCart({
   const [isAdding, setIsAdding] = useState(false);
   const [isAdded, setIsAdded] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
 
   const enabledNotifyMe = productSettings?.backInStock?.enabled ?? true;
   const variantIsSoldOut = selectedVariant && !selectedVariant.availableForSale;
@@ -97,6 +99,7 @@ export function useAddToCart({
     if (!selectedVariant?.id || isAdding || cartIsUpdating) return;
     setIsAdding(true);
     setFailed(false);
+    setErrorMessage('');
 
     const lineAttributes = [...(attributes || [])];
     if (variantIsPreorder && preOrderOverride?.shippingDateText) {
@@ -114,17 +117,23 @@ export function useAddToCart({
         sellingPlanId,
       },
     ]);
-    if (data) {
-      if (data.userErrors?.length) {
-        setIsAdding(false);
-        setFailed(true);
-        setTimeout(() => setFailed(false), 3000);
-      } else {
-        setIsAdding(false);
-        setIsAdded(true);
-        openCart();
-        setTimeout(() => setIsAdded(false), 1000);
-      }
+    // The customizer's client-side cart returns nothing; the preview effect
+    // below completes the add once its status settles
+    if (isPreviewModeEnabled) return;
+
+    setIsAdding(false);
+    // A null result means the request itself failed
+    if (!data || data.userErrors?.length) {
+      setFailed(true);
+      setErrorMessage(
+        data?.userErrors?.[0]?.message ||
+          'Something went wrong adding to cart. Please try again.',
+      );
+      setTimeout(() => setFailed(false), 3000);
+    } else {
+      setIsAdded(true);
+      openCart();
+      setTimeout(() => setIsAdded(false), 1000);
     }
   }, [
     attributes,
@@ -145,6 +154,11 @@ export function useAddToCart({
     },
     [selectedVariant?.id],
   );
+
+  // A failure message is about the variant it was raised for
+  useEffect(() => {
+    setErrorMessage('');
+  }, [selectedVariant?.id]);
 
   useEffect(() => {
     if (!isPreviewModeEnabled) return;
@@ -170,6 +184,7 @@ export function useAddToCart({
   return {
     buttonText,
     cartIsUpdating, // cart is updating
+    errorMessage, // reason the last add failed
     failed,
     handleAddToCart,
     handleNotifyMe,
