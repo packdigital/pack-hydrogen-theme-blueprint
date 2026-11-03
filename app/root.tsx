@@ -186,16 +186,17 @@ export default function App() {
 
 export function ErrorBoundary() {
   const routeError = useRouteError();
-  const isRouteError = isRouteErrorResponse(routeError);
+  const isNotFound =
+    isRouteErrorResponse(routeError) && routeError.status === 404;
   const [root] = useMatches();
 
   if (!root?.loaderData) return <ServerError error={routeError} />;
 
-  const title = isRouteError ? 'Not Found' : 'Application Error';
+  const title = isNotFound ? 'Not Found' : 'Application Error';
 
   return (
     <Document title={title}>
-      {isRouteError ? <NotFound /> : <ApplicationError error={routeError} />}
+      {isNotFound ? <NotFound /> : <ApplicationError error={routeError} />}
     </Document>
   );
 }
