@@ -1,3 +1,4 @@
+import {useMemo} from 'react';
 import {useLoaderData} from 'react-router';
 import {ProductProvider} from '@shopify/hydrogen-react';
 import {
@@ -193,11 +194,27 @@ export default function ProductRoute() {
   const {isCartReady} = useGlobal();
   const product = useProductWithGrouping(initialProduct);
 
+  /*
+   * Option changes update the URL with history.replaceState (see Product.tsx),
+   * which React Router doesn't track. A loader revalidation (fetcher submit,
+   * useRevalidator, Pack test exposure) therefore returns the variant for the
+   * URL the page loaded with, and ProductProvider resets to it, undoing the
+   * shopper's choice. Seed from the current URL so a revalidation keeps it.
+   * On the server and first client render this matches the loader's variant
+   */
+  const initialVariantId = useMemo(() => {
+    if (typeof window === 'undefined') return initialSelectedVariant?.id;
+    const params = new URLSearchParams(window.location.search);
+    const urlVariant = product.variants?.nodes.find((variant) =>
+      variant.selectedOptions.every(
+        ({name, value}) => params.get(name) === value,
+      ),
+    );
+    return urlVariant?.id || initialSelectedVariant?.id;
+  }, [product, initialSelectedVariant?.id]);
+
   return (
-    <ProductProvider
-      data={product}
-      initialVariantId={initialSelectedVariant?.id || null}
-    >
+    <ProductProvider data={product} initialVariantId={initialVariantId || null}>
       <div data-comp="ProductRoute">
         <Product
           product={product}
