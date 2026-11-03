@@ -143,11 +143,12 @@ export const useCart = (): CartWithActions => {
   const {publish, shop} = useAnalytics();
 
   const {
-    state: {cart, status, error, optimisticLines},
+    state: {cart, status, error, warnings, optimisticLines},
     actions: {
       setCart,
       setError,
       setStatus,
+      setWarnings,
       setOptimisticLine,
       reconcileOptimisticLines,
     },
@@ -160,6 +161,7 @@ export const useCart = (): CartWithActions => {
       const mutation = async (): Promise<CartActionData | null> => {
         let data = null as CartActionData | null;
         setError(null);
+        setWarnings(null);
         setStatus(action === CartForm.ACTIONS.Create ? 'creating' : 'updating');
         try {
           const response = await fetch('/api/cart', {
@@ -170,8 +172,16 @@ export const useCart = (): CartWithActions => {
             keepalive: true,
           });
           data = await response.json();
+          if (!response.ok) {
+            throw new Error(
+              `Cart request failed with status ${response.status}`,
+            );
+          }
           if (data?.userErrors?.length) {
             setError(data.userErrors);
+          }
+          if (data?.warnings?.length) {
+            setWarnings(data.warnings);
           }
           if (data?.cart) {
             setCart(data.cart);
@@ -188,7 +198,7 @@ export const useCart = (): CartWithActions => {
       mutationQueue = mutationQueue.then(mutation, mutation);
       return mutationQueue;
     },
-    [setCart, setError, setStatus],
+    [setCart, setError, setStatus, setWarnings],
   );
 
   // Refresh the flush dependencies so the module-level debounced flush always
@@ -382,5 +392,6 @@ export const useCart = (): CartWithActions => {
     noteUpdate,
     setLineQuantity,
     status,
+    warnings,
   } as CartWithActions;
 };
