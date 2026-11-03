@@ -24,6 +24,7 @@ import {AppSession} from '~/lib/session.server';
 import {getLocaleFromRequest} from '~/lib/server-utils/locale.server';
 import {getCookieDomain} from '~/lib/server-utils/app.server';
 import {getOxygenEnv} from '~/lib/server-utils/oxygen.server';
+import {reportError} from '~/lib/utils/error.utils';
 import {createAdminClient, getAdminHeaders} from '~/lib/admin-api';
 import {CART_FRAGMENT} from '~/data/graphql/storefront/cart';
 import defaultThemeData from '~/config/default-theme-data.json';
@@ -178,7 +179,7 @@ export default {
 
       return response;
     } catch (error) {
-      console.error(error);
+      reportError(error, {source: 'server', url: request.url});
       return new Response('An unexpected error occurred.', {status: 500});
     }
   },

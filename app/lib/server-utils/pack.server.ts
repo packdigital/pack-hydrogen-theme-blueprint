@@ -3,6 +3,7 @@ import type {Pack} from '@pack/hydrogen';
 
 import {PRODUCT_GROUPINGS_QUERY} from '~/data/graphql/pack/settings';
 import type {Group, Page} from '~/lib/types';
+import {reportError} from '~/lib/utils/error.utils';
 
 type QueryReturn = Awaited<ReturnType<Pack['query']>>;
 type PackTestInfo = QueryReturn['packTestInfo'];
@@ -82,7 +83,7 @@ export const getPage = async <K extends string = 'page'>({
     });
     return {[pageKey]: page, packTestInfo} as GetPageReturn<K>;
   } catch (error) {
-    console.error('Error fetching page from Pack:', error);
+    reportError(error, {source: 'getPage', handle});
     // 503 tells crawlers and caches the failure is temporary
     throw new Response(null, {status: 503});
   }

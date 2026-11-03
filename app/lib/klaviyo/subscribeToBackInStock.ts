@@ -1,3 +1,5 @@
+import {getErrorMessage} from '~/lib/utils';
+
 import type {
   ActionProps,
   SubscribeToBackInStockReturn,
@@ -77,9 +79,9 @@ export const subscribeToBackInStock = async ({
       submittedAt: new Date().toISOString(),
     };
   } catch (error) {
-    const errorMessage = `/api/klaviyo: subscribeToBackInStock:error: ${
-      error instanceof Error ? error.message : 'Unknown error'
-    }`;
+    const errorMessage = `/api/klaviyo: subscribeToBackInStock:error: ${getErrorMessage(
+      error,
+    )}`;
     console.error(errorMessage);
     return {
       email: null,

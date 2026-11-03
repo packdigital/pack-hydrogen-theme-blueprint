@@ -37,9 +37,10 @@ export async function loader({request, context, params}: Route.LoaderArgs) {
 
     return {analytics, order, seo};
   } catch (error) {
-    throw new Response(error instanceof Error ? error.message : undefined, {
-      status: 404,
-    });
+    // Let auth redirects from the Customer Account client through
+    if (error instanceof Response) throw error;
+    console.error('customerOrderLoader:error', error);
+    throw new Response(null, {status: 404});
   }
 }
 

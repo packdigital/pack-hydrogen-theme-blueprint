@@ -1,5 +1,7 @@
 import {useEffect, useState} from 'react';
 
+import {reportError} from '~/lib/utils';
+
 /**
  * Get list of countries and their data
  * @param firstCountries - Array of country names to be shown first
@@ -46,7 +48,8 @@ const getCountries = async ({
       finalNameList,
     };
   } catch (error) {
-    throw new Error(error.message);
+    reportError(error, {source: 'useCountriesList'});
+    return {finalDataList: [], finalNameList: []};
   }
 };
 

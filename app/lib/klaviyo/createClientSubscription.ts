@@ -1,3 +1,5 @@
+import {getErrorMessage} from '~/lib/utils';
+
 import {checkIfEmailIsInList} from './checkIfEmailIsInList';
 import {checkIfPhoneNumberIsInList} from './checkIfPhoneNumberIsInList';
 import type {
@@ -158,9 +160,9 @@ export const createClientSubscription = async ({
       };
     }
   } catch (error) {
-    const errorMessage = `/api/klaviyo: createClientSubscription:error: ${
-      error instanceof Error ? error.message : 'Unknown error'
-    }`;
+    const errorMessage = `/api/klaviyo: createClientSubscription:error: ${getErrorMessage(
+      error,
+    )}`;
     console.error(errorMessage);
     return {
       status: 500,

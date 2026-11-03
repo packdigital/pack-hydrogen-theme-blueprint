@@ -1,6 +1,8 @@
 import type {MailingAddress} from '@shopify/hydrogen/storefront-api-types';
 import type {AppLoadContext} from 'react-router';
 
+import {getErrorMessage} from '~/lib/utils';
+
 import {
   addressCreateClient,
   addressDeleteClient,
@@ -141,8 +143,8 @@ export const customerAddressesAction = async ({
 
     return {data, status: 200};
   } catch (error) {
-    console.error('customerOrdersLoader:error', error);
-    data.errors = [error as string];
+    console.error('customerAddressesAction:error', error);
+    data.errors = [getErrorMessage(error)];
     if (!action) {
       data.formErrors = [getFormError()];
     }
