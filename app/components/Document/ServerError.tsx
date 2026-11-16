@@ -62,21 +62,26 @@ export function ServerError({error}: ServerErrorProps) {
               </div>
             )}
 
-            <pre
-              style={{
-                overflow: 'auto',
-                backgroundColor: 'rgba(191,85,64,0.1)',
-                padding: '2rem',
-                color: '#EF4444',
-              }}
-            >
-              {errorStack}
-              test
-            </pre>
+            {/* Stack traces expose server internals, so only show them in development */}
+            {isDevelopment && (
+              <>
+                <pre
+                  style={{
+                    overflow: 'auto',
+                    backgroundColor: 'rgba(191,85,64,0.1)',
+                    padding: '2rem',
+                    color: '#EF4444',
+                  }}
+                >
+                  {errorStack}
+                </pre>
 
-            <p className="mt-4 text-xs text-neutralMedium">
-              This page can only load until the server side error is resolved.
-            </p>
+                <p className="mt-4 text-xs text-neutralMedium">
+                  This page can only load until the server side error is
+                  resolved.
+                </p>
+              </>
+            )}
           </div>
         </div>
       </body>
