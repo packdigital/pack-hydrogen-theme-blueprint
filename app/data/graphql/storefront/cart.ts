@@ -389,18 +389,6 @@ export const CART_FRAGMENT = `#graphql
     note
     updatedAt
     __typename
-    buyerIdentity {
-      countryCode
-      customer {
-        id
-        email
-        firstName
-        lastName
-        displayName
-      }
-      email
-      phone
-    }
     attributes {
       key
       value
