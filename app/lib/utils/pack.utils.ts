@@ -248,3 +248,11 @@ export const formatGroupingWithOptions = ({
     return null;
   }
 };
+
+/* A cleared Pack rich-text field still saves markup like "<p></p>" (or
+ * "<p><br></p>"); treat html with no visible text and no media as empty. */
+export const isEmptyRichText = (html?: string | null): boolean => {
+  if (!html) return true;
+  if (/<(img|video|iframe|hr|table)\b/i.test(html)) return false;
+  return !html.replace(/<[^>]*>|&nbsp;|&#160;/gi, '').trim();
+};
