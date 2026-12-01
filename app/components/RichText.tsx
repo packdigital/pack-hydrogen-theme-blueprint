@@ -2,6 +2,8 @@ import {forwardRef, useMemo} from 'react';
 import clsx from 'clsx';
 import sanitizeHtml from 'sanitize-html';
 
+import {isEmptyRichText} from '~/lib/utils';
+
 interface RichTextProps {
   className?: string;
   children: string | null | undefined;
@@ -34,6 +36,8 @@ export const RichText = forwardRef(
           })
         : '';
     }, [children]);
+
+    if (isEmptyRichText(sanitizedHtml)) return null;
 
     return (
       <div
