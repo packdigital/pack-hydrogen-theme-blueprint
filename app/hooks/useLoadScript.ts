@@ -1,6 +1,8 @@
 import type {RefObject} from 'react';
 import {useCallback, useState, useEffect, useRef} from 'react';
 
+import {getCspNonce} from '~/lib/utils/document.utils';
+
 const SCRIPTS_LOADED: Record<string, Promise<boolean>> = {};
 
 export function loadScript(
@@ -24,6 +26,8 @@ export function loadScript(
   const promise = new Promise<boolean>((resolve, reject) => {
     const script = document.createElement('script');
     script.type = type || 'text/javascript';
+    const nonce = getCspNonce();
+    if (nonce) script.nonce = nonce;
     if (id) script.id = id;
     if (src) script.src = src;
     if (innerHTML) script.innerHTML = innerHTML;

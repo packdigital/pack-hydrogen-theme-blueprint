@@ -1,3 +1,5 @@
+import {Script} from '@shopify/hydrogen';
+
 /**
  * Playbook SDK - enables A/B testing and conversion tracking
  * To enable: add PUBLIC_PLAYBOOK_SHOP_ID env variable with your Playbook shop UUID
@@ -19,7 +21,8 @@ export function PlaybookSDK({
   // making requests first-party and invisible to ad blockers.
   // Set PUBLIC_PLAYBOOK_PROXY_ENABLED=false to send API calls direct to heyplaybook.com.
   const useProxy = ENV.PUBLIC_PLAYBOOK_PROXY_ENABLED !== 'false';
-  const sdkUrl = ENV.PUBLIC_PLAYBOOK_SDK_URL || 'https://cdn.heyplaybook.com/playbook.js';
+  const sdkUrl =
+    ENV.PUBLIC_PLAYBOOK_SDK_URL || 'https://cdn.heyplaybook.com/playbook.js';
   const apiEndpoint = useProxy
     ? '/apps/playbook'
     : 'https://www.heyplaybook.com';
@@ -63,8 +66,8 @@ export function PlaybookSDK({
           }}
         />
       )}
-      <script dangerouslySetInnerHTML={{__html: revealScript}} />
-      <script
+      <Script dangerouslySetInnerHTML={{__html: revealScript}} />
+      <Script
         src={sdkUrl}
         data-pb-config={JSON.stringify({
           shopId: ENV.PUBLIC_PLAYBOOK_SHOP_ID,

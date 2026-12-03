@@ -1,8 +1,13 @@
 import {renderToReadableStream} from 'react-dom/server';
 import {ServerRouter} from 'react-router';
 import {isbot} from 'isbot';
-import type {EntryContext, HandleErrorFunction} from 'react-router';
+import type {
+  AppLoadContext,
+  EntryContext,
+  HandleErrorFunction,
+} from 'react-router';
 
+import {createCsp} from '~/lib/server-utils/csp.server';
 import {reportError} from '~/lib/utils';
 
 /**
@@ -18,10 +23,20 @@ export default async function handleRequest(
   responseStatusCode: number,
   responseHeaders: Headers,
   reactRouterContext: EntryContext,
+  context: AppLoadContext,
 ) {
+  const {nonce, NonceProvider, header, headerName} = createCsp(context.env);
+
   const body = await renderToReadableStream(
-    <ServerRouter context={reactRouterContext} url={request.url} />,
+    <NonceProvider>
+      <ServerRouter
+        context={reactRouterContext}
+        url={request.url}
+        nonce={nonce}
+      />
+    </NonceProvider>,
     {
+      nonce,
       signal: request.signal,
       onError(error) {
         reportError(error, {source: 'render', url: request.url});
@@ -35,6 +50,7 @@ export default async function handleRequest(
   }
 
   responseHeaders.set('Content-Type', 'text/html');
+  if (header) responseHeaders.set(headerName, header);
   // Any uncaught server error — whether it originated in a loader (React
   // Router hands us a 500 here) or during render (onError above) — is
   // temporary. Signal 503 + Retry-After so crawlers back off and re-crawl

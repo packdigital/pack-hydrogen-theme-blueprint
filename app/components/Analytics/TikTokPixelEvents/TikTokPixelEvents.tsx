@@ -1,6 +1,8 @@
 import {useEffect, useRef, useState} from 'react';
 import type {Customer} from '@shopify/hydrogen/customer-account-api-types';
 
+import {getCspNonce} from '~/lib/utils';
+
 import {AnalyticsEvent} from '../constants';
 
 import {viewProductEvent, addToCartEvent, ANALYTICS_NAME} from './events';
@@ -45,10 +47,12 @@ export function TikTokPixelEvents({
       );
     }
     const scriptId = 'tiktok-pixel-script';
+    const nonce = getCspNonce();
     if (!SCRIPTS_LOADED[scriptId]) {
       const script = document.createElement('script');
       script.id = scriptId;
       script.type = 'text/javascript';
+      if (nonce) script.nonce = nonce;
       script.innerHTML = `
         !function (w, d, t) { w.TiktokAnalyticsObject=t;var ttq=w[t]=w[t]||[];
           ttq.methods=["page","track","identify","instances","debug","on","off","once","ready","alias","group","enableCookie","disableCookie"],
