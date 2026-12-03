@@ -74,3 +74,14 @@ export function isLocalPath(url: string) {
 
   return false;
 }
+
+/**
+ * The CSP nonce of this page, read from a script the server rendered with it.
+ * Scripts injected at runtime carry it so an enforced policy allows them.
+ * Browsers hide the nonce attribute's value, so read the `nonce` property.
+ */
+export const getCspNonce = (): string | undefined => {
+  if (typeof document === 'undefined') return undefined;
+  const script = document.querySelector<HTMLScriptElement>('script[nonce]');
+  return script?.nonce || undefined;
+};
