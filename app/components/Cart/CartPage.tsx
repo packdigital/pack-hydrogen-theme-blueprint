@@ -6,6 +6,7 @@ import {useCart, useGlobal, useSettings} from '~/hooks';
 
 import {CartEmpty} from './CartEmpty';
 import {CartLine} from './CartLine';
+import {CartNotices} from './CartNotices';
 import {CartTotals} from './CartTotals';
 import {CartUpsell} from './CartUpsell/CartUpsell';
 import {FreeShippingMeter} from './FreeShippingMeter';
@@ -36,6 +37,8 @@ export function CartPage() {
           )}
         >
           <div className="md:row-span-2">
+            <CartNotices />
+
             <ul
               className={clsx(
                 'relative border-y border-border',

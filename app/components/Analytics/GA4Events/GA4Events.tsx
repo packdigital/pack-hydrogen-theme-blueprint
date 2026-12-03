@@ -1,6 +1,8 @@
 import {useEffect, useRef, useState} from 'react';
 import type {Customer} from '@shopify/hydrogen/customer-account-api-types';
 
+import {getCspNonce} from '~/lib/utils';
+
 import {AnalyticsEvent} from '../constants';
 
 import {
@@ -60,10 +62,12 @@ export function GA4Events({
       );
     }
     const scriptId = 'ga4-script';
+    const nonce = getCspNonce();
     if (!SCRIPTS_LOADED[scriptId]) {
       const script = document.createElement('script');
       script.id = scriptId;
       script.type = 'text/javascript';
+      if (nonce) script.nonce = nonce;
       script.src = `https://www.googletagmanager.com/gtag/js?id=${ga4TagId}`;
       script.setAttribute('async', '');
       document.head.appendChild(script);
@@ -74,6 +78,7 @@ export function GA4Events({
       const configScript = document.createElement('script');
       configScript.id = configScriptId;
       configScript.type = 'text/javascript';
+      if (nonce) configScript.nonce = nonce;
       configScript.innerHTML = `
         window.dataLayer = window.dataLayer || [];
         function gtag(){dataLayer.push(arguments);}

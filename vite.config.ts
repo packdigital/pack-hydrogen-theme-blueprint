@@ -48,6 +48,7 @@ export default defineConfig({
   ssr: {
     optimizeDeps: {
       include: [
+        'graphql/language/parser.js',
         '@headlessui/react',
         '@pack/types',
         'cookie',

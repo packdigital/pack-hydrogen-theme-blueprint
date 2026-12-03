@@ -3,14 +3,13 @@ import clsx from 'clsx';
 
 import {ProductStars} from '~/components/ProductStars';
 import {useMatchMedia, useVariantPrices} from '~/hooks';
-import {HEADER_NAVIGATION, PRODUCT_MODAL_PANEL} from '~/lib/constants';
+import {HEADER_NAVIGATION} from '~/lib/constants';
 import {PRODUCT_REVIEWS_KEY} from '~/sections/ProductReviews';
 
 import type {ProductHeaderProps} from './Product.types';
 
 export function ProductHeader({
   isMobile,
-  isModalProduct,
   product,
   selectedVariant,
   selectedVariantColor,
@@ -21,15 +20,6 @@ export function ProductHeader({
   const isMobileViewport = useMatchMedia('(max-width: 767px)');
 
   const handleScrollToReviews = useCallback(() => {
-    if (isModalProduct) {
-      const productModal = document.getElementById(PRODUCT_MODAL_PANEL);
-      const reviewsSection = productModal?.querySelector(
-        `[data-comp="${PRODUCT_REVIEWS_KEY}"]`,
-      );
-      reviewsSection?.scrollIntoView({behavior: 'smooth'});
-      return;
-    }
-
     const reviewsSection = document.querySelector(
       `[data-comp="${PRODUCT_REVIEWS_KEY}"]`,
     );
@@ -40,7 +30,7 @@ export function ProductHeader({
 
     const offsetTop = reviewsSection.getBoundingClientRect().top - headerHeight;
     window.scrollTo({top: offsetTop, behavior: 'smooth'});
-  }, [isModalProduct]);
+  }, []);
 
   const isVisibleHeader =
     (isMobile && isMobileViewport) || (!isMobile && !isMobileViewport);

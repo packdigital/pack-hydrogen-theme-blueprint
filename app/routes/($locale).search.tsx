@@ -3,7 +3,6 @@ import {
   Analytics,
   AnalyticsPageType,
   getPaginationVariables,
-  getSeoMeta,
 } from '@shopify/hydrogen';
 import type {
   Collection as CollectionType,
@@ -11,7 +10,9 @@ import type {
   SearchSortKeys,
 } from '@shopify/hydrogen/storefront-api-types';
 
+import {getRouteSeoMeta} from '~/lib/utils';
 import {Collection} from '~/components/Collection';
+import {SEARCH_RESULTS_LIST} from '~/components/Analytics/constants';
 import {PRODUCTS_SEARCH_QUERY} from '~/data/graphql/storefront/search';
 import {getFilters} from '~/lib/server-utils/collection.server';
 import {getShop, getSiteSettings} from '~/lib/server-utils/settings.server';
@@ -138,10 +139,8 @@ export async function loader({request, context}: Route.LoaderArgs) {
   };
 }
 
-export const meta: Route.MetaFunction = ({matches}) => {
-  return (
-    getSeoMeta(...matches.map((match) => (match?.loaderData as any).seo)) || []
-  );
+export const meta: Route.MetaFunction = ({matches, error}) => {
+  return getRouteSeoMeta({matches, error});
 };
 
 export default function SearchRoute() {
@@ -165,6 +164,7 @@ export default function SearchRoute() {
             searchTerm,
             searchResults: collection.products.nodes,
           }}
+          customData={{list: SEARCH_RESULTS_LIST}}
         />
       )}
     </section>

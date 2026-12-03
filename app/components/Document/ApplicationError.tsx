@@ -2,6 +2,7 @@ import {useEffect, useState} from 'react';
 
 import {Svg} from '~/components/Svg';
 import {useRootLoaderData} from '~/hooks';
+import {reportError} from '~/lib/utils';
 
 const isDevelopment = process.env.NODE_ENV === 'development';
 
@@ -15,7 +16,7 @@ export function ApplicationError({error}: ApplicationErrorProps) {
 
   useEffect(() => {
     if (error) {
-      console.error(error);
+      reportError(error, {source: 'route'});
     }
   }, [error]);
 

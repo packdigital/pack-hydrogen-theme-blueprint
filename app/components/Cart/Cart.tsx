@@ -9,6 +9,7 @@ import {useCart, useMenu, useSettings} from '~/hooks';
 import {CartDiscounts} from './CartDiscounts';
 import {CartEmpty} from './CartEmpty';
 import {CartLine} from './CartLine';
+import {CartNotices} from './CartNotices';
 import {CartTotals} from './CartTotals';
 import {CartUpsell} from './CartUpsell/CartUpsell';
 import {FreeShippingMeter} from './FreeShippingMeter';
@@ -46,6 +47,8 @@ export const Cart = memo(() => {
       }
     >
       <FreeShippingMeter settings={cartSettings} />
+
+      <CartNotices />
 
       <ul className="scrollbar-hide relative flex-1 overflow-y-auto">
         {cartLines?.length ? (

@@ -40,6 +40,7 @@ export function AddToCart({
   const {
     buttonText,
     cartIsUpdating,
+    errorMessage,
     failed,
     isAdded,
     isAdding,
@@ -122,6 +123,12 @@ export function AddToCart({
           </span>
         )}
       </button>
+
+      {errorMessage && (
+        <p className="mt-1 text-center text-xs text-red-700" role="alert">
+          {errorMessage}
+        </p>
+      )}
 
       {isPdp && subtext && (
         <p className="mt-1 text-center text-xs">{subtext}</p>

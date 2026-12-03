@@ -14,12 +14,7 @@ import {ProductStickyAddToCart} from './ProductStickyAddToCart';
 import type {ProductProps} from './Product.types';
 
 export const Product = memo(
-  ({
-    initialSelectedVariant,
-    isModalProduct,
-    isSectionProduct,
-    product,
-  }: ProductProps) => {
+  ({initialSelectedVariant, isSectionProduct, product}: ProductProps) => {
     const addToCartRef = useRef<HTMLDivElement>(null);
     const {selectedVariant: providerSelectedVariant} = useProduct() as {
       selectedVariant: SelectedVariant;
@@ -48,7 +43,6 @@ export const Product = memo(
     // set variant url param on selected variant change unless has one variant
     useEffect(() => {
       if (
-        isModalProduct ||
         isSectionProduct ||
         product.variants?.nodes.length === 1 ||
         !selectedVariant
@@ -65,7 +59,7 @@ export const Product = memo(
       const updatedUrl = `${origin}${pathPrefix}/products/${product.handle}?${params}`;
 
       window.history.replaceState(window.history.state, '', updatedUrl);
-    }, [isModalProduct, isSectionProduct, product.handle, selectedVariant?.id]);
+    }, [isSectionProduct, product.handle, selectedVariant?.id]);
 
     const stickyPromobar =
       header?.promobar?.enabled && !header?.promobar?.autohide;
@@ -81,7 +75,6 @@ export const Product = memo(
             {/* note: remove this component if mobile header shares same placement as desktop */}
             <ProductHeader
               isMobile
-              isModalProduct={isModalProduct}
               product={product}
               selectedVariant={selectedVariant}
               selectedVariantColor={selectedVariantColor}
@@ -89,12 +82,7 @@ export const Product = memo(
             />
 
             <div>
-              <div
-                className={clsx(
-                  'md:sticky',
-                  isModalProduct ? 'md:top-10 lg:top-12' : stickyTopClass,
-                )}
-              >
+              <div className={clsx('md:sticky', stickyTopClass)}>
                 <ProductMedia
                   product={product}
                   selectedVariant={selectedVariant}
@@ -107,12 +95,11 @@ export const Product = memo(
               <div
                 className={clsx(
                   'flex flex-col gap-y-4 md:sticky',
-                  isModalProduct ? 'md:top-10 lg:top-12' : stickyTopClass,
+                  stickyTopClass,
                 )}
               >
                 {/* desktop header placement */}
                 <ProductHeader
-                  isModalProduct={isModalProduct}
                   product={product}
                   selectedVariant={selectedVariant}
                   selectedVariantColor={selectedVariantColor}
@@ -124,7 +111,6 @@ export const Product = memo(
                   enabledQuantitySelector={
                     productSettings?.quantitySelector?.enabled
                   }
-                  isModalProduct={isModalProduct}
                   product={product}
                   ref={addToCartRef}
                   selectedVariant={selectedVariant}

@@ -6,11 +6,7 @@ import {
   useRouteError,
 } from 'react-router';
 import type {LinksFunction, ShouldRevalidateFunction} from 'react-router';
-import {
-  getSeoMeta,
-  getShopAnalytics,
-  ShopifySalesChannel,
-} from '@shopify/hydrogen';
+import {getShopAnalytics, ShopifySalesChannel} from '@shopify/hydrogen';
 import type {Shop} from '@shopify/hydrogen/storefront-api-types';
 import type {Customer} from '@shopify/hydrogen/customer-account-api-types';
 
@@ -20,16 +16,14 @@ import {
   NotFound,
   ServerError,
 } from '~/components/Document';
-import {getCookieDomain} from '~/lib/utils';
+import {getCookieDomain, getRouteSeoMeta} from '~/lib/utils';
 import {
   getPublicEnvs,
   getShop,
   getSiteSettings,
 } from '~/lib/server-utils/settings.server';
-import {getProductGroupings} from '~/lib/server-utils/pack.server';
 import {redirectLinkToBuyerLocale} from '~/lib/server-utils/locale.server';
 import {seoPayload} from '~/lib/server-utils/seo.server';
-import {getModalProduct} from '~/lib/server-utils/product.server';
 import {registerSections} from '~/sections';
 import {registerStorefrontSettings} from '~/settings';
 import {CUSTOMER_DETAILS_QUERY} from '~/data/graphql/customer-account/customer';
@@ -101,8 +95,6 @@ export async function loader({context, request}: Route.LoaderArgs) {
     customerAccount.isLoggedIn(),
   ]);
 
-  const groupingsPromise = getProductGroupings(context);
-
   let customer: Customer | null = null;
 
   if (isLoggedIn) {
@@ -111,12 +103,6 @@ export async function loader({context, request}: Route.LoaderArgs) {
   }
 
   const cookieDomain = getCookieDomain(request.url);
-
-  /* Get product if modalProduct url param is present */
-  const {modalProduct, modalSelectedVariant} = await getModalProduct({
-    context,
-    request,
-  });
 
   const analytics = {
     shopifySalesChannel: ShopifySalesChannel.hydrogen,
@@ -155,11 +141,8 @@ export async function loader({context, request}: Route.LoaderArgs) {
     customer,
     customizerMeta: pack.session.get('customizerMeta'),
     ENV: {...ENV, SITE_TITLE} as Record<string, string>,
-    groupingsPromise,
     hasPlaybookParams,
     isPreviewModeEnabled,
-    modalProduct,
-    modalSelectedVariant,
     oxygen,
     selectedLocale: storefront.i18n,
     seo,
@@ -170,10 +153,8 @@ export async function loader({context, request}: Route.LoaderArgs) {
   };
 }
 
-export const meta: Route.MetaFunction = ({matches}) => {
-  return (
-    getSeoMeta(...matches.map((match) => (match?.loaderData as any).seo)) || []
-  );
+export const meta: Route.MetaFunction = ({matches, error}) => {
+  return getRouteSeoMeta({matches, error});
 };
 
 export default function App() {
@@ -186,16 +167,18 @@ export default function App() {
 
 export function ErrorBoundary() {
   const routeError = useRouteError();
-  const isRouteError = isRouteErrorResponse(routeError);
+  const isNotFound =
+    isRouteErrorResponse(routeError) && routeError.status === 404;
   const [root] = useMatches();
 
   if (!root?.loaderData) return <ServerError error={routeError} />;
 
-  const title = isRouteError ? 'Not Found' : 'Application Error';
+  const siteTitle = (root.loaderData as {siteTitle?: string})?.siteTitle;
+  const title = isNotFound ? 'Not Found' : siteTitle || 'Error';
 
   return (
     <Document title={title}>
-      {isRouteError ? <NotFound /> : <ApplicationError error={routeError} />}
+      {isNotFound ? <NotFound /> : <ApplicationError error={routeError} />}
     </Document>
   );
 }

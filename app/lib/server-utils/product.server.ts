@@ -3,7 +3,6 @@ import type {AppLoadContext} from 'react-router';
 import type {
   Product,
   ProductOptionValue,
-  ProductVariant,
 } from '@shopify/hydrogen/storefront-api-types';
 
 import {
@@ -16,17 +15,13 @@ import {
   ADMIN_PRODUCT_QUERY,
 } from '~/data/graphql/admin/product';
 import {normalizeAdminProduct} from '~/lib/utils';
-import {SHOPPABLE_SOCIAL_VIDEO_SECTION_KEY} from '~/sections/ShoppableSocialVideo';
 import {PRODUCT_SECTION_KEY} from '~/sections/Product';
-import {MODAL_PRODUCT_URL_PARAM} from '~/lib/constants';
 import type {
   Group,
   Page,
   ProductsMap,
   ProductWithInitialGrouping,
 } from '~/lib/types';
-
-import {getProductGroupings} from './pack.server';
 
 export const getSelectedProductOptions = async ({
   handle,
@@ -154,34 +149,19 @@ export const queryProducts = async ({
   }
 };
 
-export const getGrouping = async ({
+/*
+ * Queries the products of a grouping, e.g. to build the PDP's color swatches
+ */
+export const getGroupingProducts = async ({
   context,
-  handle,
-  productGroupings,
+  grouping,
 }: {
   context: AppLoadContext;
-  handle?: string;
-  productGroupings: Group[];
-}): Promise<{grouping?: Group; groupingProducts?: Product[]}> => {
+  grouping: Group;
+}): Promise<Product[] | undefined> => {
   try {
     const {admin, pack} = context;
     const isPreviewModeEnabled = pack.isPreviewModeEnabled();
-
-    let groupingProducts = undefined;
-
-    const grouping: Group | undefined = [...(productGroupings || [])].find(
-      (grouping: Group) => {
-        const groupingProducts = [
-          ...grouping.products,
-          ...grouping.subgroups.flatMap(({products}) => products),
-        ];
-        return groupingProducts.some(
-          (groupProduct) => groupProduct.handle === handle,
-        );
-      },
-    );
-
-    if (!grouping) return {grouping, groupingProducts};
 
     const productsToQuery = [
       ...grouping.products,
@@ -199,7 +179,7 @@ export const getGrouping = async ({
       count: productsToQuery.length,
     });
 
-    groupingProducts = queriedGroupingProducts;
+    let groupingProducts = queriedGroupingProducts;
 
     if (admin && isPreviewModeEnabled) {
       if (queriedGroupingProducts?.length !== productsToQuery.length) {
@@ -222,39 +202,28 @@ export const getGrouping = async ({
             return normalizeAdminProduct(adminProduct);
           }),
         );
-        groupingProducts = groupingProductsWithDrafts.filter(Boolean);
+        groupingProducts = groupingProductsWithDrafts.filter(
+          Boolean,
+        ) as Product[];
       }
     }
 
-    return {grouping, groupingProducts};
+    return groupingProducts;
   } catch (error) {
     console.error('Error fetching product grouping:', error);
-    return {grouping: undefined, groupingProducts: undefined};
+    return undefined;
   }
 };
 
-export const getProductWithInitialGrouping = async ({
-  context,
+export const getProductWithInitialGrouping = ({
   product,
-  productGroupings,
+  grouping,
+  groupingProducts,
 }: {
-  context: AppLoadContext;
   product: Product;
-  productGroupings: Group[] | null;
-}): Promise<ProductWithInitialGrouping> => {
-  let grouping = undefined;
-  let groupingProducts = undefined;
-
-  if (productGroupings) {
-    const groupingData = await getGrouping({
-      context,
-      handle: product.handle,
-      productGroupings,
-    });
-    grouping = groupingData.grouping;
-    groupingProducts = groupingData.groupingProducts;
-  }
-
+  grouping?: Group | null;
+  groupingProducts?: Product[];
+}): ProductWithInitialGrouping => {
   return {
     ...product,
     ...(grouping
@@ -266,88 +235,6 @@ export const getProductWithInitialGrouping = async ({
         }
       : null),
   } as ProductWithInitialGrouping;
-};
-
-export const getModalProduct = async ({
-  context,
-  request,
-}: {
-  context: AppLoadContext;
-  request: Request;
-}) => {
-  try {
-    const {admin, pack, storefront} = context;
-    const isPreviewModeEnabled = pack.isPreviewModeEnabled();
-    const searchParams = new URL(request.url).searchParams;
-    const modalProductHandle = String(
-      searchParams.get(MODAL_PRODUCT_URL_PARAM) || '',
-    );
-    let modalProduct: ProductWithInitialGrouping | undefined;
-    let modalSelectedVariant: ProductVariant | undefined;
-    if (modalProductHandle) {
-      const [handle, options] = modalProductHandle.split('?');
-      const variantParams = new URLSearchParams(options);
-      const selectedOptions: Record<string, any>[] = [];
-      variantParams.forEach((value, name) => {
-        selectedOptions.push({name, value});
-      });
-      let queriedProduct = undefined;
-
-      const {product: storefrontProduct} = await storefront.query(
-        PRODUCT_QUERY,
-        {
-          variables: {
-            handle,
-            selectedOptions,
-            country: storefront.i18n.country,
-            language: storefront.i18n.language,
-          },
-          cache: storefront.CacheShort(),
-        },
-      );
-      queriedProduct = storefrontProduct;
-
-      if (admin && isPreviewModeEnabled && !queriedProduct) {
-        const {productByIdentifier: adminProduct} = await admin.query(
-          ADMIN_PRODUCT_QUERY,
-          {variables: {handle}, cache: admin.CacheShort()},
-        );
-        if (adminProduct) queriedProduct = normalizeAdminProduct(adminProduct);
-      }
-
-      modalProduct = queriedProduct;
-      modalSelectedVariant =
-        (modalProduct as Product & {selectedVariant?: ProductVariant})
-          ?.selectedVariant ?? modalProduct?.variants?.nodes[0];
-
-      const productGroupings = await getProductGroupings(context);
-
-      if (productGroupings) {
-        const groupingData = await getGrouping({
-          context,
-          handle: modalProduct?.handle,
-          productGroupings,
-        });
-        const grouping = groupingData.grouping;
-        const groupingProducts = groupingData.groupingProducts;
-
-        if (grouping) {
-          modalProduct = {
-            ...modalProduct,
-            initialGrouping: {
-              ...grouping,
-              allProducts: [modalProduct, ...(groupingProducts || [])],
-            },
-          } as ProductWithInitialGrouping;
-        }
-      }
-    }
-
-    return {modalProduct, modalSelectedVariant};
-  } catch (error) {
-    console.error('Error fetching modal product:', error);
-    return {modalProduct: undefined, modalSelectedVariant: undefined};
-  }
 };
 
 export const getProductsMapForPage = async ({
@@ -374,26 +261,11 @@ export const getProductsMapForPage = async ({
       },
       {},
     ) as Record<string, Record<string, any>[]>;
-    const shoppableSocialVideoSectionsProductIds =
-      sectionsByKey?.[SHOPPABLE_SOCIAL_VIDEO_SECTION_KEY]?.filter((section) => {
-        return section.data?.sectionVisibility === 'visible';
-      })
-        ?.flatMap((section) => {
-          return (
-            section.data?.products?.map(
-              ({product}: {product?: {id?: string} | null}) => product?.id,
-            ) || []
-          );
-        })
-        ?.filter(Boolean) || [];
     const productSectionsProductIds =
       sectionsByKey?.[PRODUCT_SECTION_KEY]?.filter((section) => {
         return section.data?.sectionVisibility === 'visible';
       })?.map((section) => section.data?.product?.id) || [];
-    const productIds = [
-      ...shoppableSocialVideoSectionsProductIds,
-      ...productSectionsProductIds,
-    ];
+    const productIds = productSectionsProductIds;
 
     if (productIds?.length) {
       let {products} = await queryProducts({

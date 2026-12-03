@@ -1,4 +1,4 @@
-import type {Cart} from '@shopify/hydrogen/storefront-api-types';
+import type {Cart, CartWarning} from '@shopify/hydrogen/storefront-api-types';
 
 import type {Settings} from '~/lib/types';
 
@@ -88,6 +88,7 @@ export interface CartState {
   cart: Cart | null;
   status: CartStatus;
   error: CartError;
+  warnings: CartWarning[] | null;
   optimisticLines: OptimisticLines;
 }
 
@@ -95,6 +96,7 @@ export interface CartActions {
   setCart: (cart: Cart) => void;
   setStatus: (status: CartState['status']) => void;
   setError: (error: unknown) => void;
+  setWarnings: (warnings: CartWarning[] | null) => void;
   setOptimisticLine: (lineId: string, quantity: number, seq: number) => void;
   /**
    * Drop optimistic overlay entries that have been reconciled against the

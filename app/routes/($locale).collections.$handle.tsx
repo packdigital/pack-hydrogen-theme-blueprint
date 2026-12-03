@@ -3,7 +3,6 @@ import {
   Analytics,
   AnalyticsPageType,
   getPaginationVariables,
-  getSeoMeta,
   storefrontRedirect,
 } from '@shopify/hydrogen';
 import {RenderSections} from '@pack/react';
@@ -12,6 +11,7 @@ import type {
   ProductCollectionSortKeys,
 } from '@shopify/hydrogen/storefront-api-types';
 
+import {getRouteSeoMeta} from '~/lib/utils';
 import {Collection} from '~/components/Collection';
 import {COLLECTION_QUERY} from '~/data/graphql/storefront/collection';
 import {COLLECTION_PAGE_QUERY} from '~/data/graphql/pack/collection-page';
@@ -44,12 +44,14 @@ export async function loader({params, context, request}: Route.LoaderArgs) {
   // Kick off fetches that don't depend on site settings or filters so they
   // run concurrently with the settings/filters resolution below instead of
   // waiting behind it.
+  // The collection itself comes from Shopify, so a Pack outage only drops the
+  // CMS sections instead of failing the whole page
   const collectionPagePromise = getPage({
     context,
     handle,
     pageKey: 'collectionPage',
     query: COLLECTION_PAGE_QUERY,
-  });
+  }).catch(() => ({collectionPage: undefined}));
   const shopPromise = getShop(context);
 
   const siteSettings = await getSiteSettings(context);
@@ -123,10 +125,8 @@ export async function loader({params, context, request}: Route.LoaderArgs) {
   };
 }
 
-export const meta: Route.MetaFunction = ({matches}) => {
-  return (
-    getSeoMeta(...matches.map((match) => (match?.loaderData as any).seo)) || []
-  );
+export const meta: Route.MetaFunction = ({matches, error}) => {
+  return getRouteSeoMeta({matches, error});
 };
 
 export default function CollectionRoute() {

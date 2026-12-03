@@ -1,18 +1,23 @@
+import {useMemo} from 'react';
 import {useLoaderData} from 'react-router';
 import {ProductProvider} from '@shopify/hydrogen-react';
 import {
   Analytics,
   AnalyticsPageType,
-  getSeoMeta,
   storefrontRedirect,
 } from '@shopify/hydrogen';
 import {RenderSections} from '@pack/react';
 import type {ShopifyAnalyticsProduct} from '@shopify/hydrogen';
 
-import {normalizeAdminProduct} from '~/lib/utils';
-import {getPage, getProductGroupings} from '~/lib/server-utils/pack.server';
+import {getRouteSeoMeta, normalizeAdminProduct} from '~/lib/utils';
+import {reportError} from '~/lib/utils/error.utils';
+import {
+  getPage,
+  getProductGroupingsByHandles,
+} from '~/lib/server-utils/pack.server';
 import {getShop, getSiteSettings} from '~/lib/server-utils/settings.server';
 import {
+  getGroupingProducts,
   getProductWithInitialGrouping,
   getSelectedProductOptions,
 } from '~/lib/server-utils/product.server';
@@ -56,13 +61,25 @@ export async function loader({params, context, request}: Route.LoaderArgs) {
   // run concurrently with getSelectedProductOptions (which can itself query
   // the Storefront API) rather than waiting behind it. Only PRODUCT_QUERY
   // needs the resolved options.
+  // The product itself comes from Shopify, so a Pack outage only drops the CMS
+  // sections instead of failing the whole page
   const productPagePromise = getPage({
     context,
     handle,
     pageKey: 'productPage',
     query: PRODUCT_PAGE_QUERY,
-  });
-  const productGroupingsPromise = getProductGroupings(context);
+  }).catch(() => ({productPage: undefined}));
+  // The grouping and its products depend only on the handle. A failed lookup
+  // renders the PDP without the other colors rather than failing it
+  const groupingPromise = getProductGroupingsByHandles(context, [handle])
+    .then((groupings) => groupings[handle])
+    .catch((error) => {
+      reportError(error, {source: 'getProductGroupingsByHandles', handle});
+      return null;
+    });
+  const groupingProductsPromise = groupingPromise.then((grouping) =>
+    grouping ? getGroupingProducts({context, grouping}) : undefined,
+  );
   const shopPromise = getShop(context);
   const siteSettingsPromise = getSiteSettings(context);
 
@@ -72,27 +89,21 @@ export async function loader({params, context, request}: Route.LoaderArgs) {
     request,
   });
 
-  const [
-    {productPage},
-    {product: storefrontProduct},
-    productGroupings,
-    shop,
-    siteSettings,
-  ] = await Promise.all([
-    productPagePromise,
-    storefront.query(PRODUCT_QUERY, {
-      variables: {
-        handle,
-        selectedOptions,
-        country: storefront.i18n.country,
-        language: storefront.i18n.language,
-      },
-      cache: storefront.CacheShort(),
-    }),
-    productGroupingsPromise,
-    shopPromise,
-    siteSettingsPromise,
-  ]);
+  const [{productPage}, {product: storefrontProduct}, shop, siteSettings] =
+    await Promise.all([
+      productPagePromise,
+      storefront.query(PRODUCT_QUERY, {
+        variables: {
+          handle,
+          selectedOptions,
+          country: storefront.i18n.country,
+          language: storefront.i18n.language,
+        },
+        cache: storefront.CacheShort(),
+      }),
+      shopPromise,
+      siteSettingsPromise,
+    ]);
 
   let queriedProduct = storefrontProduct;
   let productStatus = 'ACTIVE';
@@ -116,10 +127,14 @@ export async function loader({params, context, request}: Route.LoaderArgs) {
     throw new Response(null, {status: 404});
   }
 
-  const product = await getProductWithInitialGrouping({
-    context,
+  const [grouping, groupingProducts] = await Promise.all([
+    groupingPromise,
+    groupingProductsPromise,
+  ]);
+  const product = getProductWithInitialGrouping({
     product: queriedProduct,
-    productGroupings,
+    grouping,
+    groupingProducts,
   });
 
   const selectedVariant = product.selectedVariant ?? product.variants?.nodes[0];
@@ -159,10 +174,8 @@ export async function loader({params, context, request}: Route.LoaderArgs) {
   };
 }
 
-export const meta: Route.MetaFunction = ({matches}) => {
-  return (
-    getSeoMeta(...matches.map((match) => (match?.loaderData as any).seo)) || []
-  );
+export const meta: Route.MetaFunction = ({matches, error}) => {
+  return getRouteSeoMeta({matches, error});
 };
 
 export default function ProductRoute() {
@@ -178,11 +191,27 @@ export default function ProductRoute() {
   const {isCartReady} = useGlobal();
   const product = useProductWithGrouping(initialProduct);
 
+  /*
+   * Option changes update the URL with history.replaceState (see Product.tsx),
+   * which React Router doesn't track. A loader revalidation (fetcher submit,
+   * useRevalidator, Pack test exposure) therefore returns the variant for the
+   * URL the page loaded with, and ProductProvider resets to it, undoing the
+   * shopper's choice. Seed from the current URL so a revalidation keeps it.
+   * On the server and first client render this matches the loader's variant
+   */
+  const initialVariantId = useMemo(() => {
+    if (typeof window === 'undefined') return initialSelectedVariant?.id;
+    const params = new URLSearchParams(window.location.search);
+    const urlVariant = product.variants?.nodes.find((variant) =>
+      variant.selectedOptions.every(
+        ({name, value}) => params.get(name) === value,
+      ),
+    );
+    return urlVariant?.id || initialSelectedVariant?.id;
+  }, [product, initialSelectedVariant?.id]);
+
   return (
-    <ProductProvider
-      data={product}
-      initialVariantId={initialSelectedVariant?.id || null}
-    >
+    <ProductProvider data={product} initialVariantId={initialVariantId || null}>
       <div data-comp="ProductRoute">
         <Product
           product={product}

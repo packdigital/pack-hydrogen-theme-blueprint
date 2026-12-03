@@ -1,6 +1,8 @@
 import type {Customer} from '@shopify/hydrogen/customer-account-api-types';
 import type {AppLoadContext} from 'react-router';
 
+import {getErrorMessage} from '~/lib/utils';
+
 import {
   customerEmailMarketingUpdateClient,
   customerUpdateClient,
@@ -83,7 +85,7 @@ export const customerUpdateProfileAction = async ({
     return {data, status: 200};
   } catch (error) {
     console.error('customerUpdateProfileAction:error', error);
-    data.errors = [error as string];
+    data.errors = [getErrorMessage(error)];
     data.formErrors = [getFormError()];
     return {data, status: 500};
   }

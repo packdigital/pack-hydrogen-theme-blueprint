@@ -23,7 +23,7 @@ export function useProductGroupingByHandle(
 ): Group | null {
   const {pathPrefix} = useLocale();
   const {actions, state} = useGroupingsContext();
-  const {setGroupings} = actions;
+  const {requestGroupings, setGroupingReady} = actions;
   const {groupings, groupingIndexesMap} = state;
 
   const groupingIndex = groupingIndexesMap?.[handle || ''] ?? -1;
@@ -60,6 +60,10 @@ export function useProductGroupingByHandle(
   const {data} = useLoadData<{products: Product[]}>(apiPath);
 
   useEffect(() => {
+    if (fetchOnMount && handle) requestGroupings([handle]);
+  }, [fetchOnMount, handle, requestGroupings]);
+
+  useEffect(() => {
     if (!fetchOnMount || !groupings || !handle || groupingIsReady) return;
     setGrouping(getProductGroupingByHandle(handle));
   }, [fetchOnMount, groupings, handle]);
@@ -82,10 +86,8 @@ export function useProductGroupingByHandle(
       productsByHandle,
       isReady: true,
     } as Group;
-    const updatedGroupings = groupings;
-    updatedGroupings[groupingIndex] = readyGrouping;
     setGrouping(readyGrouping);
-    setGroupings(updatedGroupings);
+    setGroupingReady(groupingIndex, readyGrouping);
   }, [grouping?.id, data?.products]);
 
   return grouping;

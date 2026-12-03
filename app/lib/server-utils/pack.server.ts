@@ -1,8 +1,10 @@
 import type {AppLoadContext} from 'react-router';
+import {CacheCustom} from '@shopify/hydrogen';
 import type {Pack} from '@pack/hydrogen';
 
-import {PRODUCT_GROUPINGS_QUERY} from '~/data/graphql/pack/settings';
+import {PRODUCT_GROUPINGS_BY_HANDLES_QUERY} from '~/data/graphql/pack/settings';
 import type {Group, Page} from '~/lib/types';
+import {getErrorMessage, reportError} from '~/lib/utils/error.utils';
 
 type QueryReturn = Awaited<ReturnType<Pack['query']>>;
 type PackTestInfo = QueryReturn['packTestInfo'];
@@ -36,19 +38,23 @@ export const getPage = async <K extends string = 'page'>({
       accumulatedPage: Page | null;
       cursor: string | null;
     }): Promise<Page | undefined> => {
-      const {data, packTestInfo: queriedPackTestInfo} = await pack.query(
-        query,
-        {
-          variables: {
-            handle,
-            cursor,
-            country: storefront.i18n.country,
-            language: storefront.i18n.language,
-          },
-          cache: storefront.CacheLong(),
+      const {
+        data,
+        error,
+        packTestInfo: queriedPackTestInfo,
+      } = await pack.query(query, {
+        variables: {
+          handle,
+          cursor,
+          country: storefront.i18n.country,
+          language: storefront.i18n.language,
         },
-      );
+        cache: storefront.CacheLong(),
+      });
 
+      // Pack reports a missing page as a `resource_missing` error; any other
+      // error is a failed request and must not be mistaken for a 404
+      if (error && error.code !== 'resource_missing') throw error;
       if (!data?.[pageKey]) return undefined;
 
       if (!packTestInfo && queriedPackTestInfo) {
@@ -78,46 +84,44 @@ export const getPage = async <K extends string = 'page'>({
     });
     return {[pageKey]: page, packTestInfo} as GetPageReturn<K>;
   } catch (error) {
-    console.error('Error fetching page from Pack:', error);
-    return {[pageKey]: undefined, packTestInfo} as GetPageReturn<K>;
+    reportError(error, {source: 'getPage', handle});
+    // 503 tells crawlers and caches the failure is temporary
+    throw new Response(null, {status: 503});
   }
 };
 
-export const getProductGroupings = async (context: AppLoadContext) => {
-  try {
-    const getAllProductGroupings = async ({
-      groupings,
-      cursor,
-    }: {
-      groupings: Group[] | null;
-      cursor: string | null;
-    }): Promise<Group[] | null> => {
-      const {data} = await context.pack.query(PRODUCT_GROUPINGS_QUERY, {
-        variables: {after: cursor},
-        cache: context.storefront.CacheLong(),
-      });
-      if (!data?.groups) return null;
+/*
+ * Pack purges its edge copy of a grouping within a minute of a group or product
+ * change, so the entry is fresh for 30 seconds. A day of stale-while-revalidate
+ * keeps serving the last good grouping while Pack is unreachable
+ */
+const PRODUCT_GROUPING_CACHE = CacheCustom({
+  maxAge: 30,
+  staleWhileRevalidate: 86400,
+});
 
-      const queriedGroupings =
-        data.groups.edges?.map(({node}: {node: Group}) => node) || [];
-      const {endCursor, hasNextPage} = data.groups.pageInfo || {};
-
-      const compiledGroupings = [...(groupings || []), ...queriedGroupings];
-      if (hasNextPage) {
-        return getAllProductGroupings({
-          groupings: compiledGroupings,
-          cursor: endCursor,
-        });
-      }
-      return compiledGroupings;
-    };
-    const groupings = await getAllProductGroupings({
-      groupings: null,
-      cursor: null,
-    });
-    return groupings || null;
-  } catch (error) {
-    console.error('Error fetching product groupings from Pack:', error);
-    return null;
+/*
+ * The Pack product grouping holding each handle, keyed by handle; null where a
+ * product has none. Throws when Pack answers with an error, so callers decide
+ * how to degrade instead of treating an outage as "no grouping"
+ */
+export const getProductGroupingsByHandles = async (
+  context: AppLoadContext,
+  handles: string[],
+): Promise<Record<string, Group | null>> => {
+  if (!handles.length) return {};
+  const {data, error} = await context.pack.query(
+    PRODUCT_GROUPINGS_BY_HANDLES_QUERY,
+    {variables: {handles}, cache: PRODUCT_GROUPING_CACHE},
+  );
+  const groupings = data?.groupsByProductHandles;
+  if (error || !Array.isArray(groupings)) {
+    throw new Error(
+      `Pack groupsByProductHandles failed: ${getErrorMessage(error ?? data)}`,
+    );
   }
+  // Pack answers in request order, with null for a product without a grouping
+  return Object.fromEntries(
+    handles.map((handle, index) => [handle, groupings[index] ?? null]),
+  );
 };

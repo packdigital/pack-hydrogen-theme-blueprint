@@ -3,6 +3,7 @@ import clsx from 'clsx';
 
 import {Container} from '~/components/Container';
 import {useLoadScript, useRootLoaderData} from '~/hooks';
+import {getErrorMessage} from '~/lib/utils';
 
 import {FormField} from './FormField';
 import type {FormBuilderCms} from './FormBuilder.types';
@@ -43,7 +44,7 @@ export function FormBuilder({cms}: {cms: FormBuilderCms}) {
         }
         formRef.current?.submit();
       } catch (error) {
-        console.error(error instanceof Error ? error.message : error);
+        console.error(getErrorMessage(error));
       }
     },
     [recaptchaEnabled, captchaLoaded],

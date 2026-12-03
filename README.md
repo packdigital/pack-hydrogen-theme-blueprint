@@ -202,6 +202,17 @@ PACK_SECRET_TOKEN="XXX"
 PACK_STOREFRONT_ID="XXX"
 ```
 
+### Content Security Policy
+
+Every page is served with a Content Security Policy, defined in `app/lib/server-utils/csp.server.ts`. Scripts are allowed by a per-request nonce, so scripts that GTM and other loaders add keep working. Other resources are allowed by origin, grouped by integration in `CSP_SOURCES`. Add your storefront's own vendors there.
+
+The policy only reports violations by default. Check the browser console for violations, update `CSP_SOURCES`, then set `CSP_MODE` to start blocking:
+
+```dotenv
+CSP_MODE="enforce" # 'report-only' (default), 'enforce' or 'off'
+CSP_REPORT_URI="https://example.com/csp-reports" # optional: also send violation reports here
+```
+
 ### Building for production
 
 This command will simulate the same deployment job that Shopify Oxygen will use when deploying your live site.

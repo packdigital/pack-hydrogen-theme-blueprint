@@ -12,7 +12,6 @@ export const ProductDetails = forwardRef(
   (
     {
       enabledQuantitySelector,
-      isModalProduct,
       product,
       quantity,
       selectedVariant,
@@ -48,7 +47,6 @@ export const ProductDetails = forwardRef(
       <div className="flex flex-col gap-5">
         {!hideOptions && (
           <ProductOptions
-            isModalProduct={isModalProduct}
             product={product}
             selectedOptionsMap={selectedOptionsMap}
             setSelectedOption={setSelectedOption}

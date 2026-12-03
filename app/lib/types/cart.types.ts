@@ -58,6 +58,7 @@ export type CartWithActions = Omit<Cart, 'lines'> & {
   flushPendingCartUpdates: () => Promise<void>;
   status: CartStatus;
   error: CartError;
+  warnings: CartWarning[] | null;
 };
 
 /**

@@ -25,6 +25,10 @@ declare global {
    * Declare expected Env parameter in fetch handler.
    */
   interface Env {
+    /** 'report-only' (default), 'enforce' or 'off'. See csp.server.ts */
+    CSP_MODE?: string;
+    /** Optional endpoint that receives CSP violation reports */
+    CSP_REPORT_URI?: string;
     PACK_PUBLIC_TOKEN: string;
     PACK_SECRET_TOKEN: string;
     PACK_STOREFRONT_ID: string;
@@ -35,6 +39,7 @@ declare global {
     PUBLIC_CHECKOUT_DOMAIN: string;
     PUBLIC_CUSTOMER_ACCOUNT_API_CLIENT_ID: string;
     PUBLIC_CUSTOMER_ACCOUNT_API_URL: string;
+    PUBLIC_BLOTOUT_EDGE_URL?: string;
     PUBLIC_PACK_CONTENT_ENVIRONMENT?: string;
     PUBLIC_STORE_DOMAIN: string;
     PUBLIC_STOREFRONT_API_TOKEN: string;

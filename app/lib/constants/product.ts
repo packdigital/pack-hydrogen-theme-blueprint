@@ -15,6 +15,5 @@ export const PRODUCT_METAFIELDS_IDENTIFIERS = [] as MetafieldIdentifier[];
 export const PRODUCT_IMAGE_ASPECT_RATIO: AspectRatio =
   '3/4'; /* Ensure this is equivalent to product-image-aspect-ratio in app.css */
 
-export const MODAL_PRODUCT_URL_PARAM = 'modalProduct';
-
-export const PRODUCT_MODAL_PANEL = 'product-modal-panel';
+// Product handles per `/api/product-groupings` request
+export const MAX_GROUPING_HANDLES = 50;
