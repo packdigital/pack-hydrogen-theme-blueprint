@@ -25,24 +25,10 @@ export function Document({children, title}: DocumentProps) {
     isPreviewModeEnabled,
     siteSettings,
     siteTitle,
-    url,
   } = useRootLoaderData();
   const locale = useLocale();
   const keywords =
     siteSettings?.data?.siteSettings?.seo?.keywords?.join(', ') ?? '';
-
-  let canonicalUrl: string | undefined;
-  if (url) {
-    try {
-      const primaryUrl = new URL(ENV.PRIMARY_DOMAIN);
-      const routeUrl = new URL(url);
-      canonicalUrl = `${primaryUrl.origin}${
-        routeUrl.pathname === '/' ? '' : routeUrl.pathname
-      }`;
-    } catch (error) {
-      canonicalUrl = undefined;
-    }
-  }
 
   return (
     <html lang={locale.language.toLowerCase()}>
@@ -57,7 +43,6 @@ export function Document({children, title}: DocumentProps) {
           content={`${locale.language.toLowerCase()}_${locale.country.toUpperCase()}`}
         />
         <meta name="keywords" content={keywords} />
-        <link rel="canonical" href={canonicalUrl} />
         <Favicon />
         <Meta />
         {/* Without a nonce prop, Links adds the CSP nonce to every <link> on
