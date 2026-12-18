@@ -64,11 +64,13 @@ const getPagesByHandles = async ({
     : MAX_HANDLES_PER_QUERY;
   const pages: any[] = [];
   for (let i = 0; i < handles.length; i += chunkSize) {
+    const chunk = handles.slice(i, i + chunkSize);
     const {data, error} = await context.pack.query(PACK_QUERIES[type], {
-      variables: {handles: handles.slice(i, i + chunkSize)},
+      variables: {handles: chunk},
       cache: context.storefront.CacheLong(),
     });
-    if (error || !data?.[EDGES[type]]) {
+    // Results line up with the requested handles by index.
+    if (error || data?.[EDGES[type]]?.length !== chunk.length) {
       console.error(`Sitemap ${type} lookup failed`, error);
       throw new Response(null, {
         status: 503,
