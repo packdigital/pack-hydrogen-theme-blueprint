@@ -5,9 +5,9 @@ import type {AppLoadContext} from 'react-router';
 import {getSiteSettings} from '~/lib/server-utils/settings.server';
 import {CMS_ARTICLES_QUERY} from '~/data/graphql/pack/article-page';
 import {CMS_BLOGS_QUERY} from '~/data/graphql/pack/blog-page';
-import {CMS_COLLECTION_QUERY} from '~/data/graphql/pack/collection-page';
+import {CMS_COLLECTION_PAGES_BY_HANDLES_QUERY} from '~/data/graphql/pack/collection-page';
 import {CMS_PAGES_QUERY} from '~/data/graphql/pack/page';
-import {CMS_PRODUCT_QUERY} from '~/data/graphql/pack/product-page';
+import {CMS_PRODUCT_PAGES_BY_HANDLES_QUERY} from '~/data/graphql/pack/product-page';
 
 import {PACK_NATIVE_TEMPLATE_TYPES} from './[sitemap.xml]';
 import type {Route} from './+types/sitemap.$type.$page[.xml]';
@@ -26,19 +26,53 @@ const STATIC_PAGES = (accountNoIndex: boolean) =>
   ] as {handle: string; seo: {noIndex: boolean}; isStatic: boolean}[];
 
 const EDGES: Record<string, string> = {
-  products: 'productPage',
-  collections: 'collectionPage',
+  products: 'productPages',
+  collections: 'collectionPages',
   pages: 'pages',
   blogs: 'blogs',
   articles: 'articles',
 };
 
 const PACK_QUERIES: Record<string, string> = {
-  products: CMS_PRODUCT_QUERY,
-  collections: CMS_COLLECTION_QUERY,
+  products: CMS_PRODUCT_PAGES_BY_HANDLES_QUERY,
+  collections: CMS_COLLECTION_PAGES_BY_HANDLES_QUERY,
   pages: CMS_PAGES_QUERY,
   blogs: CMS_BLOGS_QUERY,
   articles: CMS_ARTICLES_QUERY,
+};
+
+// Pack accepts up to 250 handles per lookup, the size of a Shopify sitemap page.
+const MAX_HANDLES_PER_QUERY = 250;
+
+/*
+ * Looks up the Pack page for each handle, in order, with null where there is
+ * none. Throws a 503 rather than building a sitemap from a failed lookup.
+ */
+const getPagesByHandles = async ({
+  type,
+  handles,
+  context,
+}: {
+  type: string;
+  handles: string[];
+  context: AppLoadContext;
+}) => {
+  const pages: any[] = [];
+  for (let i = 0; i < handles.length; i += MAX_HANDLES_PER_QUERY) {
+    const {data, error} = await context.pack.query(PACK_QUERIES[type], {
+      variables: {handles: handles.slice(i, i + MAX_HANDLES_PER_QUERY)},
+      cache: context.storefront.CacheLong(),
+    });
+    if (error || !data?.[EDGES[type]]) {
+      console.error(`Sitemap ${type} lookup failed`, error);
+      throw new Response(null, {
+        status: 503,
+        headers: {'Cache-Control': 'no-store'},
+      });
+    }
+    pages.push(...data[EDGES[type]]);
+  }
+  return pages;
 };
 
 const getPagesFromType = async ({
@@ -177,36 +211,27 @@ export async function loader({request, params, context}: Route.LoaderArgs) {
   const xmlParser = new XMLParser({ignoreAttributes: false});
   const xml = xmlParser.parse(shopifySitemapXml);
 
-  const urls = Array.isArray(xml.urlset.url)
-    ? [...xml.urlset.url]
-    : [xml.urlset.url];
+  const urls = (
+    Array.isArray(xml.urlset?.url) ? xml.urlset.url : [xml.urlset?.url]
+  ).filter(Boolean);
+  const pages = await getPagesByHandles({
+    type,
+    handles: urls.map((url: any) => url.loc.split('/').pop()),
+    context,
+  });
 
   // Filter out pages that should not be indexed via Pack customizer page settings
-  const filteredSitemap = (
-    await Promise.all(
-      urls.map(async (url: any) => {
-        const handle = url.loc.split('/').pop();
-        const pageData = await context.pack.query(packQuery, {
-          variables: {handle},
-          cache: context.storefront.CacheLong(),
-        });
-        const page = pageData?.data?.[EDGES[type]];
-        if (
-          !page?.seo?.noIndex &&
-          (type !== 'products' ||
-            // If product, ensure product is active
-            (type === 'products' &&
-              page?.sourceProduct?.data?.status === 'ACTIVE'))
-        ) {
-          return {
-            loc: url.loc,
-            changefreq: 'weekly',
-          };
-        }
-        return null;
-      }),
-    )
-  ).filter(Boolean);
+  const filteredSitemap = urls
+    .filter((_url: any, index: number) => {
+      const page = pages[index];
+      return (
+        !page?.seo?.noIndex &&
+        (type !== 'products' ||
+          // If product, ensure product is active
+          page?.sourceProduct?.data?.status === 'ACTIVE')
+      );
+    })
+    .map((url: any) => ({loc: url.loc, changefreq: 'weekly'}));
 
   const xmlToBuild = {
     urlset: {
