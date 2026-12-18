@@ -41,8 +41,10 @@ const PACK_QUERIES: Record<string, string> = {
   articles: CMS_ARTICLES_QUERY,
 };
 
-// Pack accepts up to 250 handles per lookup, the size of a Shopify sitemap page.
+// Pack accepts up to 250 published handles per lookup (a Shopify sitemap page),
+// and 25 for preview reads.
 const MAX_HANDLES_PER_QUERY = 250;
+const MAX_PREVIEW_HANDLES_PER_QUERY = 25;
 
 /*
  * Looks up the Pack page for each handle, in order, with null where there is
@@ -57,10 +59,13 @@ const getPagesByHandles = async ({
   handles: string[];
   context: AppLoadContext;
 }) => {
+  const chunkSize = context.pack.isPreviewModeEnabled()
+    ? MAX_PREVIEW_HANDLES_PER_QUERY
+    : MAX_HANDLES_PER_QUERY;
   const pages: any[] = [];
-  for (let i = 0; i < handles.length; i += MAX_HANDLES_PER_QUERY) {
+  for (let i = 0; i < handles.length; i += chunkSize) {
     const {data, error} = await context.pack.query(PACK_QUERIES[type], {
-      variables: {handles: handles.slice(i, i + MAX_HANDLES_PER_QUERY)},
+      variables: {handles: handles.slice(i, i + chunkSize)},
       cache: context.storefront.CacheLong(),
     });
     if (error || !data?.[EDGES[type]]) {
