@@ -282,7 +282,7 @@ export function Carousel({
                 arrowIcon('prev')
               ) : (
                 <Svg
-                  className="max-w-4 text-current"
+                  className="w-4 text-current"
                   src="/svgs/arrow-left.svg#arrow-left"
                   title="Arrow Left"
                   viewBox="0 0 24 24"
@@ -304,7 +304,7 @@ export function Carousel({
                 arrowIcon('next')
               ) : (
                 <Svg
-                  className="max-w-4 text-current"
+                  className="w-4 text-current"
                   src="/svgs/arrow-right.svg#arrow-right"
                   title="Arrow Right"
                   viewBox="0 0 24 24"
