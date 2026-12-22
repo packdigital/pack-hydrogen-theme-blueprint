@@ -41,9 +41,9 @@ export const PRODUCT_PAGE_QUERY = `
   ${SECTION_FRAGMENT}
 ` as const;
 
-export const CMS_PRODUCT_QUERY = `
-  query CmsProductPage($handle: String!, $version: Version) {
-    productPage: productPageByHandle(handle: $handle, version: $version) {
+export const CMS_PRODUCT_PAGES_BY_HANDLES_QUERY = `
+  query CmsProductPagesByHandles($handles: [String!]!, $version: Version) {
+    productPages: productPagesByHandles(handles: $handles, version: $version) {
       seo {
         noIndex
       }

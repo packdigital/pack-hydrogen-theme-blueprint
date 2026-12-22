@@ -40,9 +40,12 @@ export const COLLECTION_PAGE_QUERY = `
   ${SECTION_FRAGMENT}
 ` as const;
 
-export const CMS_COLLECTION_QUERY = `
-  query CmsCollectionPage($handle: String!, $version: Version) {
-    collectionPage: collectionPageByHandle(handle: $handle, version: $version) {
+export const CMS_COLLECTION_PAGES_BY_HANDLES_QUERY = `
+  query CmsCollectionPagesByHandles($handles: [String!]!, $version: Version) {
+    collectionPages: collectionPagesByHandles(
+      handles: $handles
+      version: $version
+    ) {
       seo {
         noIndex
       }
