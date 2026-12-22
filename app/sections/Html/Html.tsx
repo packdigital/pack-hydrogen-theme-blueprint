@@ -1,8 +1,8 @@
 import {useMemo} from 'react';
 import clsx from 'clsx';
-import sanitizeHtml from 'sanitize-html';
 
 import {Container} from '~/components/Container';
+import {sanitizeMerchantHtml} from '~/lib/utils';
 
 import type {HtmlCms} from './Html.types';
 import {Schema} from './Html.schema';
@@ -10,9 +10,8 @@ import {Schema} from './Html.schema';
 export function Html({cms}: {cms: HtmlCms}) {
   const {content, html, section} = cms;
 
-  // Docs: https://www.npmjs.com/package/sanitize-html
   const sanitizedHtml = useMemo(() => {
-    return sanitizeHtml(html || '', {allowedAttributes: false});
+    return sanitizeMerchantHtml(html);
   }, [html]);
 
   return html ? (

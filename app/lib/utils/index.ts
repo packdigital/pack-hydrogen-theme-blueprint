@@ -1,6 +1,7 @@
 export * from './document.utils';
 export * from './error.utils';
 export * from './general.utils';
+export * from './html.utils';
 export * from './locale.utils';
 export * from './metafields.utils';
 export * from './pack.utils';

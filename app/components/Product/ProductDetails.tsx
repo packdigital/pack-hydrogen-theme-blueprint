@@ -1,8 +1,8 @@
 import {forwardRef, useMemo} from 'react';
 import {useProduct} from '@shopify/hydrogen-react';
-import sanitizeHtml from 'sanitize-html';
 
 import {useColorSwatches} from '~/hooks';
+import {sanitizeMerchantHtml} from '~/lib/utils';
 
 import {ProductAddToCart} from './ProductAddToCart';
 import {ProductOptions} from './ProductOptions';
@@ -34,9 +34,7 @@ export const ProductDetails = forwardRef(
     }, [selectedVariant]);
 
     const sanitizedDescription = useMemo(() => {
-      return sanitizeHtml(product.descriptionHtml || '', {
-        allowedAttributes: false,
-      });
+      return sanitizeMerchantHtml(product.descriptionHtml);
     }, [product.descriptionHtml]);
 
     const hideOptions =

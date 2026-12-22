@@ -42,7 +42,8 @@ export const Scripts = memo(() => {
     // Adds all env vars prefixed with PUBLIC_ to the window for client-side use
     <Script
       dangerouslySetInnerHTML={{
-        __html: `window.ENV = ${JSON.stringify(ENV)}`,
+        // Escape `<` so no value (e.g. the CMS site title) can close the script tag
+        __html: `window.ENV = ${JSON.stringify(ENV).replace(/</g, '\\u003c')}`,
       }}
     />
   );
