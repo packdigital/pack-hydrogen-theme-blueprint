@@ -1,6 +1,6 @@
-import {useMemo} from 'react';
 import clsx from 'clsx';
-import sanitizeHtml from 'sanitize-html';
+
+import {Link} from '~/components/Link';
 
 import {CountryField} from './CountryField';
 
@@ -19,10 +19,6 @@ export function FormField({field}: Record<string, any>) {
     placeholder,
     required,
   } = field;
-
-  const sanitizedLabel = useMemo(() => {
-    return sanitizeHtml(label || '', {allowedTags: []});
-  }, [label]);
 
   const isTextarea = type === 'textArea';
   const isRadio = type === 'radio';
@@ -215,16 +211,22 @@ export function FormField({field}: Record<string, any>) {
         )}
 
         {hasLabel && !hideLabel && (
-          <span
-            dangerouslySetInnerHTML={{
-              __html: `${sanitizedLabel}${
-                link?.text
-                  ? `&nbsp;<a to="${link.url}" onclick="event.preventDefault" target="_blank" style"position:inline;">${link.text}</a>`
-                  : ''
-              }${required ? ' *' : ''}`,
-            }}
-            className={clsx('[&_a]:underline', labelClass)}
-          />
+          <span className={clsx('[&_a]:underline', labelClass)}>
+            {label}
+            {link?.text && (
+              <>
+                &nbsp;
+                {link.url ? (
+                  <Link to={link.url} type={link.type} newTab>
+                    {link.text}
+                  </Link>
+                ) : (
+                  <span className="underline">{link.text}</span>
+                )}
+              </>
+            )}
+            {required && ' *'}
+          </span>
         )}
       </label>
 
