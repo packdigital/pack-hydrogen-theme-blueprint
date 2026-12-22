@@ -43,7 +43,7 @@ export const Modal = memo(() => {
           <DialogPanel
             as="aside"
             className={clsx(
-              'fixed left-1/2 top-1/2 z-50 max-h-[calc(var(--viewport-height)-2rem)] w-[calc(100%-2rem)] max-w-screen-md -translate-x-1/2 -translate-y-1/2 overflow-hidden bg-background',
+              'fixed left-1/2 top-1/2 z-50 max-h-[calc(100vh-2rem)] w-[calc(100%-2rem)] max-w-screen-md -translate-x-1/2 -translate-y-1/2 overflow-hidden bg-background supports-[height:100dvh]:max-h-[calc(100dvh-2rem)]',
               className,
             )}
             {...props}
@@ -62,7 +62,7 @@ export const Modal = memo(() => {
               />
             </button>
 
-            <div className="scrollbar-hide px-contained py-contained max-h-[calc(var(--viewport-height)-2rem)] overflow-y-auto">
+            <div className="scrollbar-hide px-contained py-contained max-h-[calc(100vh-2rem)] overflow-y-auto supports-[height:100dvh]:max-h-[calc(100dvh-2rem)]">
               {modal.children}
             </div>
           </DialogPanel>
